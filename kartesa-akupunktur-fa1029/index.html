@@ -1,11 +1,11 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<style>[hidden]{display:none!important}body{margin:0}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Akupunktur-Sitzung</title>
+<meta name="claude:search" content="Klickbarer Prototyp einer Akupunktur-Dokumentation für eine Praxissoftware. Man setzt genadelte Punkte auf einer Körperfigur von vorn und hinten und auf beiden Ohren, wählt Kürzel wie Di 4 und sieht die Sitzung in einer Liste. Zwei Bedienweisen zum Vergleich: Stelle antippen oder vorgezeichnete Punkte. Alle Daten sind erfundene Beispiele.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500&family=Public+Sans:wght@400;600&display=swap">
 <style>
@@ -27,7 +27,8 @@
   color-scheme:light;
 }
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);}
+[hidden]{display:none!important}
 .wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:18px}
 h1,h2,h3,h4{font-family:var(--titel);font-weight:400;margin:0;text-wrap:balance}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -96,6 +97,7 @@ label{display:block;font-size:14px;color:var(--muted);margin-bottom:3px}
 .pp:hover .dot{fill:var(--gewaehlt)}
 .pp text{font:500 5.6px var(--sans);fill:var(--primary-hover);pointer-events:none}
 .seitentext{font:400 9px var(--sans);fill:var(--muted)}
+.quelle{border-top:1px solid var(--linie);padding-top:6px;justify-self:stretch}
 .status-figur{min-height:1.5em;font-size:14px;color:var(--muted);text-align:center}
 
 .liste h4{font-size:19px;margin-bottom:8px}
@@ -151,7 +153,6 @@ label{display:block;font-size:14px;color:var(--muted);margin-bottom:3px}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
-
 </head>
 <body>
 <div class="wrap">
@@ -187,6 +188,7 @@ label{display:block;font-size:14px;color:var(--muted);margin-bottom:3px}
         <div class="flaeche" id="flaeche"></div>
         <div class="status-figur" id="statusFigur" aria-live="polite"></div>
         <p class="hinweis-text" id="figurHinweis"></p>
+        <p class="hinweis-text quelle" id="figurQuelle"></p>
       </div>
       <div class="liste" id="liste"></div>
     </div>
@@ -216,8 +218,9 @@ label{display:block;font-size:14px;color:var(--muted);margin-bottom:3px}
 
   <section class="quellen karte" aria-label="Hinweise">
     <p><b>Körper:</b> Figur des Kartesa-Körperschemas (Wikimedia Commons, CC0). 361 Punkte nach WHO-Zählung, Suche nach „di4“, „LI4“, „hegu“ oder „ks6“. Vorschläge je Region und Namen nur für eine Auswahl der gängigen Punkte.</p>
-    <p><b>Bauart B:</b> Auszug von rund 60 Punkten, Lage ungefähr und fachlich nicht geprüft, ohne Meridianlinien. Die vollständige Fassung bräuchte alle 361 Punkte beidseits auf der Figur. Mit „Lupe“ erscheinen die Kürzel an den Punkten.</p>
-    <p><b>Ohr:</b> eigene, vereinfachte Zeichnung, Ausrichtung wie auf dem Bogen der Praxis. In A tragen Sie die Nummer frei ein (z. B. 55 oder 72-1). In B sind rund 150 Punkte in der Zählung nach König/Wancura eingezeichnet, Vorder- und Rückseite; die Lage ist vom Bogen der Praxis ungefähr übertragen und fachlich nicht geprüft. Die Nummern erscheinen mit „Lupe“, ohne Lupe wären sie am Telefon nicht lesbar.</p>
+    <p><b>Bauart B, Körper:</b> Auszug von 59 häufigen Punkten. Lage nach den Beschreibungen in „WHO Standard Acupuncture Point Locations in the Western Pacific Region“ (WHO 2008), über anatomische Merkpunkte (Nabel, Knie, Knöchel, Handgelenk, Dornfortsätze) auf die Figur übertragen; vereinfacht, ohne Meridianlinien. Die vollständige Fassung bräuchte alle 361 Punkte. Mit „Lupe“ erscheinen die Kürzel.</p>
+    <p><b>Ohr:</b> eigene, vereinfachte Zeichnung. In A tragen Sie die Nummer frei ein (z. B. 55 oder 72-1). In B sind rund 150 Punkte in der Zählung der chinesischen Ohrakupunktur nach König/Wancura eingezeichnet, Vorder- und Rückseite; Lage vereinfacht, an Merkpunkten wie Ohrspitze (78), Dreiecksgrube (55), Helixwurzel (82) und Muschelmitte (100) abgeglichen. Am Ohr gibt es keinen einheitlichen internationalen Standard.</p>
+    <p><b>Alle Lagen nur zur Orientierung.</b> Sie ersetzen kein Lehrbuch und keine Ausbildung.</p>
     <p><b>Nicht dabei:</b> Abrechnung, Punktempfehlungen von Kartesa, Nadelzahl und Technik (stehen nicht auf dem Bogen).</p>
   </section>
 </div>
@@ -252,16 +255,18 @@ const REGION_PUNKTE = {
   unterschenkel:["ST36","ST40","SP6","GB39","BL57","BL58","ST37","ST39","SP8","LR5"], fuss:["LR3","KI3","BL60","SP4","ST44","GB40","GB41","KI1","BL62","KI6","BL67","LR2","SP3","ST41","GB44"],
 };
 
-// Bauart B: vorgezeichnete Punkte (Auszug). x,y für die linke Bildhälfte (vorn = rechte Körperseite, hinten = linke); Mittellinie x=100. Lage ungefähr.
+// Bauart B: vorgezeichnete Punkte (Auszug). x,y für die linke Bildhälfte (vorn = rechte Körperseite, hinten = linke); Mittellinie x=100.
+// Lage nach den Beschreibungen in WHO Standard Acupuncture Point Locations (2008), auf die Figur übertragen über Merkpunkte
+// (Nabel y 192, Schambein 238, Kniekehle 340, Knöchel 428, Handgelenk 229, Dornfortsätze T3 104 bis L4 199). Vereinfacht, nur zur Orientierung.
 const B_PUNKTE = [
-  ["GV20","vorn",100,8],["GV23","vorn",100,18],["BL2","vorn",94,45],["GB14","vorn",90,40],["LI20","vorn",94,58],["ST6","vorn",84,68],["CV24","vorn",100,70],
-  ["CV22","vorn",100,93],["LU1","vorn",70,106],["LI15","vorn",58,103],["CV17","vorn",100,128],["CV12","vorn",100,170],["ST25","vorn",88,190],["CV6","vorn",100,199],["CV4","vorn",100,212],["CV3","vorn",100,224],
-  ["LU5","vorn",44,186],["LI11","vorn",36,190],["PC6","vorn",40,214],["LU7","vorn",27,219],["LU9","vorn",27,226],["HT7","vorn",47,229],["PC7","vorn",37,228],["PC8","vorn",27,246],
-  ["ST34","vorn",66,316],["SP10","vorn",90,312],["SP9","vorn",88,364],["GB34","vorn",59,367],["ST36","vorn",69,371],["ST40","vorn",63,395],["SP6","vorn",86,405],["LR3","vorn",76,443],["ST44","vorn",71,452],
-  ["GV16","hinten",100,52],["GB20","hinten",90,57],["GV14","hinten",100,94],["GB21","hinten",72,98],["TE14","hinten",57,106],["SI11","hinten",82,128],
-  ["BL13","hinten",91,106],["BL15","hinten",91,120],["BL17","hinten",91,134],["BL18","hinten",91,148],["BL20","hinten",91,162],["BL23","hinten",91,188],["GV4","hinten",100,188],["BL52","hinten",80,188],["BL25","hinten",91,204],
-  ["TE5","hinten",33,214],["LI4","hinten",15,246],["SI3","hinten",43,251],
-  ["GB30","hinten",62,240],["BL36","hinten",80,258],["BL37","hinten",77,292],["BL40","hinten",75,342],["BL57","hinten",74,392],["BL60","hinten",59,434],["KI3","hinten",81,434],["KI1","hinten",70,452],
+  ["GV20","vorn",100,9],["GV23","vorn",100,20],["BL2","vorn",95,41],["GB14","vorn",91,36],["LI20","vorn",95,55],["ST6","vorn",86,63],["CV24","vorn",100,67],
+  ["CV22","vorn",100,92],["LU1","vorn",68,108],["LI15","vorn",55,104],["CV17","vorn",100,128],["CV12","vorn",100,170],["ST25","vorn",82,192],["CV6","vorn",100,206],["CV4","vorn",100,220],["CV3","vorn",100,229],
+  ["LU5","vorn",44,190],["LI11","vorn",37,190],["PC6","vorn",31,222],["LU7","vorn",17,224],["LU9","vorn",18,229],["HT7","vorn",40,230],["PC7","vorn",30,229],["PC8","vorn",27,244],
+  ["ST34","vorn",65,308],["SP10","vorn",86,307],["SP9","vorn",84,357],["GB34","vorn",60,358],["ST36","vorn",70,361],["ST40","vorn",64,387],["SP6","vorn",75,411],["LR3","vorn",69,441],["ST44","vorn",61,449],
+  ["GV16","hinten",100,52],["GB20","hinten",90,54],["GV14","hinten",100,84],["GB21","hinten",76,81],["TE14","hinten",56,96],["SI11","hinten",77,114],
+  ["BL13","hinten",91,104],["BL15","hinten",91,118],["BL17","hinten",91,131],["BL18","hinten",91,145],["BL20","hinten",91,158],["BL23","hinten",91,182],["GV4","hinten",100,182],["BL52","hinten",82,182],["BL25","hinten",91,199],
+  ["TE5","hinten",33,222],["LI4","hinten",20,243],["SI3","hinten",39,249],
+  ["GB30","hinten",71,239],["BL36","hinten",85,251],["BL37","hinten",77,289],["BL40","hinten",76,340],["BL57","hinten",75,386],["BL60","hinten",67,431],["KI3","hinten",81,431],
 ];
 const B_LAGE = {}; for (const [c, a, x, y] of B_PUNKTE) B_LAGE[c] = { ansicht: a, x: x / B, y: y / H };
 
@@ -436,6 +441,9 @@ function zeichneFigur() {
       : "Tippen Sie auf einen Punkt, um ihn als genadelt zu markieren; mit „Lupe“ sehen Sie die Nummern.")
     : S.modus === "A" ? "Tippen Sie auf die Figur, um einen Punkt zu setzen. Kartesa schlägt die Punkte dieser Region vor."
     : "Tippen Sie auf einen vorgezeichneten Punkt, um ihn als genadelt zu markieren; ein zweiter Tipp nimmt ihn wieder heraus.";
+  $("figurQuelle").textContent = istOhr(S.ansicht)
+    ? "Darstellung nach der Zählung der chinesischen Ohrakupunktur nach König/Wancura, Lage vereinfacht. Nur zur Orientierung."
+    : "Darstellung nach WHO Standard Acupuncture Point Locations (2008), Kürzel nach WHO-Nomenklatur in deutscher Schreibweise, Lage vereinfacht. Nur zur Orientierung.";
   $("statusFigur").textContent = "";
   verdrahteFigur();
 }
@@ -672,6 +680,5 @@ $("mLeeren").addEventListener("click", () => {
 });
 startBeispiel(); modusText(); allesNeu();
 </script>
-
 </body>
 </html>
