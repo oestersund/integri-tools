@@ -310,6 +310,38 @@ function quellenAus(html, datei) {
   return aus;
 }
 
+// Rückfallweg für Quellen mit Platzhaltern (z. B. <h2>{{beweis_ueberschrift}}</h2>, Inhalt in teil-b.html): steht das Element
+// nicht als Ganzes in einer Quelle, wird jedes geänderte Textstück einzeln gesucht. Es muss in allen Quellen zusammen genau
+// einmal als ganzer Textknoten vorkommen (Leerraum am Rand egal); ersetzt wird nur sein Kern.
+function textknoten(doc) {
+  const aus = [];
+  const geh = (k) => { for (const c of k.kinder || []) { if (c.text) aus.push(c); else if (c.tag && !c.roh) geh(c); } };
+  geh(doc.wurzel);
+  return aus;
+}
+function stueckweise(qDocs, a, kurz) {
+  const liste = [];
+  for (const l of a.luecken) {
+    const alt = l.alt.trim(), neu = l.neu.trim();
+    if (!alt || !neu) throw fehler(`„${kurz}“: In gebauten Seiten lässt sich ein Textstück nicht leeren oder neu anlegen, bitte im Chat ändern`, 'eingabe');
+    const funde = [];
+    for (const q of qDocs) for (const t of q.texte) {
+      const roh = q.html.slice(t.start, t.end);
+      const d = dekodiere(roh);
+      if (!d.unbekannt && fasse(d.text).trim() === alt) funde.push({ q, t, roh });
+    }
+    if (funde.length !== 1) {
+      throw fehler(funde.length
+        ? `„${kurz}“ steht in den Quelldateien mehrfach und ist nicht eindeutig zuzuordnen, bitte im Chat ändern`
+        : `„${kurz}“ steht so nicht in den Quelldateien (vom Bauprogramm zusammengesetzt?), bitte im Chat ändern`, 'eingabe');
+    }
+    const f = funde[0];
+    const vorn = /^[ \t\n\r\f]*/.exec(f.roh)[0], hinten = /[ \t\n\r\f]*$/.exec(f.roh)[0];
+    liste.push({ q: f.q, start: f.t.start, end: f.t.end, text: vorn + maskiere(neu) + hinten });
+  }
+  return liste;
+}
+
 const fehler = (text, art = 'konflikt', a = null) => Object.assign(new Error(text), art === 'konflikt' ? { konflikt: a ? { tag: a.tag, text: a.text } : {} } : { eingabe: true });
 
 function kandidaten(html, pfade, a) {
@@ -359,7 +391,7 @@ function ersetzeAlle(html, ersatz, name) {
 function anwendenAlle(html, aenderungen, quellen = {}) {
   if (!/<meta[^>]+charset=["']?utf-8/i.test(html.slice(0, 5000))) throw fehler('Die Seite ist nicht als UTF-8 ausgezeichnet', 'eingabe');
   const pfade = allePfade(lese(html));
-  const qDocs = Object.entries(quellen).map(([d, t]) => ({ datei: d, html: t, pfade: allePfade(lese(t)), ersatz: [] }));
+  const qDocs = Object.entries(quellen).map(([d, t]) => { const wurzel = lese(t); const doc = { datei: d, html: t, wurzel, pfade: allePfade(wurzel), ersatz: [] }; doc.texte = textknoten(doc); return doc; });
   const ersatz = [];
   const benutzt = new Set();
   for (const a of aenderungen) {
@@ -383,15 +415,20 @@ function anwendenAlle(html, aenderungen, quellen = {}) {
     let ziel = null;
     if (inQuellen.length === 1) ziel = inQuellen[0];
     else if (inQuellen.length > 1 && inQuellen.every((x) => x.q === inQuellen[0].q) && inQuellen.length === gleiche.length) ziel = inQuellen[nr];
-    if (!ziel) {
-      throw fehler(inQuellen.length
-        ? `„${kurz}“ steht in den Quelldateien mehrfach und ist nicht eindeutig zuzuordnen, bitte im Chat ändern`
-        : `„${kurz}“ steht so nicht in den Quelldateien (vom Bauprogramm zusammengesetzt?), bitte im Chat ändern`, 'eingabe');
+    if (ziel) {
+      const schluessel = ziel.q.datei + '@' + ziel.k.knoten.start;
+      if (benutzt.has(schluessel)) throw fehler(`„${kurz}“ ist in der Quelle zweimal getroffen`, 'eingabe');
+      benutzt.add(schluessel);
+      ziel.q.ersatz.push(...ersatzFuer(ziel.k, a, kurz, ' in ' + ziel.q.datei.split('/').pop()));
+      continue;
     }
-    const schluessel = ziel.q.datei + '@' + ziel.k.knoten.start;
-    if (benutzt.has(schluessel)) throw fehler(`„${kurz}“ ist in der Quelle zweimal getroffen`, 'eingabe');
-    benutzt.add(schluessel);
-    ziel.q.ersatz.push(...ersatzFuer(ziel.k, a, kurz, ' in ' + ziel.q.datei.split('/').pop()));
+    if (inQuellen.length > 1) throw fehler(`„${kurz}“ steht in den Quelldateien mehrfach und ist nicht eindeutig zuzuordnen, bitte im Chat ändern`, 'eingabe');
+    for (const e of stueckweise(qDocs, a, kurz)) {
+      const schluessel = e.q.datei + '@t' + e.start;
+      if (benutzt.has(schluessel)) throw fehler(`„${kurz}“ ist in der Quelle zweimal getroffen`, 'eingabe');
+      benutzt.add(schluessel);
+      e.q.ersatz.push({ start: e.start, end: e.end, text: e.text });
+    }
   }
   const aus = { '': ersetzeAlle(html, ersatz, 'der Seite') };
   for (const q of qDocs) if (q.ersatz.length) aus[q.datei] = ersetzeAlle(q.html, q.ersatz, q.datei.split('/').pop());
