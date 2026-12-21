@@ -3,6 +3,7 @@
 <head>
 <meta name="robots" content="noindex, nofollow">
 <!-- Erzeugt aus quelle/ mit quelle/bauen.py. Nicht hier ändern, sondern in quelle/seite.html bzw. quelle/teil-*.html. -->
+<meta name="entwurf-quelle" content="quelle/seite.html, quelle/teil-b.html">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Müllstandplatz-Reinigung für Verwaltungen | ETH Solutions (Entwurf Variante Forscher)</title>
@@ -468,5 +469,6 @@ fetch('https://api.brightsky.dev/current_weather?dwd_station_id=01975').then(fun
 </script>
 <script>/* Zahl neben der Überschrift nur, wenn diese zwei Zeilen hat */
 (function(){function p(){document.querySelectorAll('.zahl').forEach(function(z){z.classList.remove('gestapelt');if(getComputedStyle(z).flexDirection==='column')return;var h=z.querySelector('h2');var lh=parseFloat(getComputedStyle(h).lineHeight);if(h.offsetHeight>lh*2.5)z.classList.add('gestapelt')})}addEventListener('load',p);addEventListener('resize',p);if(document.fonts)document.fonts.ready.then(p)})();</script>
+<script src="/draft/_editor/editor.js" defer></script>
 </body>
 </html>

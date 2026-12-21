@@ -3,6 +3,8 @@
 
 Gemeinsamer Text und Gestaltung: quelle/seite.html. Was sich je Variante unterscheidet (Einstieg, Kopf des
 Zahlenblocks): quelle/teil-a.html und quelle/teil-b.html, Abschnitte mit <!--@ schluessel -->.
+Regel für den Entwurfs-Editor (/draft/_editor/): Platzhalter stehen nur für ganze Element-Inhalte, nie mitten im Satz;
+vor jeder Änderung git pull, weil der Editor direkt auf main committet.
 Aufruf aus beliebigem Ordner: python3 quelle/bauen.py   (danach committen und pushen)
 """
 import os, re, sys
@@ -27,6 +29,8 @@ def main():
     noetig = set(re.findall(r"\{\{(\w+)\}\}", seite))
     for v in ("a", "b"):
         werte = teile(os.path.join(HIER, f"teil-{v}.html"))
+        # Für den Entwurfs-Editor: welche Quelldateien den Text dieser Seite enthalten
+        werte["quelle_meta"] = f'<meta name="entwurf-quelle" content="quelle/seite.html, quelle/teil-{v}.html">'
         fehlt, zuviel = noetig - set(werte), set(werte) - noetig
         if fehlt or zuviel:
             sys.exit(f"teil-{v}.html: fehlt {sorted(fehlt)}, unbekannt {sorted(zuviel)}")

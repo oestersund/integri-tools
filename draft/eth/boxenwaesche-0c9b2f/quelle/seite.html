@@ -3,9 +3,10 @@
 <head>
 <meta name="robots" content="noindex, nofollow">
 <!-- Erzeugt aus quelle/ mit quelle/bauen.py. Nicht hier ändern, sondern in quelle/seite.html bzw. quelle/teil-*.html. -->
+{{quelle_meta}}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Müllstandplatz-Reinigung für Verwaltungen | ETH Solutions (Entwurf Variante {{name}})</title>
+<title>{{titel}}</title>
 <style>
 :root{--rot:#d51224;--rot-d:#a80d1c;--anth:#3d4548;--anth-m:#5a6166;--silber:#d8dada;--grau:#f4f5f5;--weiss:#fff;--mid:#7a8186;--ok:#2c8c4a;--ok-bg:#e8f5ec;--warn:#d68a00;--warn-bg:#fdf3e0}
 *{box-sizing:border-box}
@@ -268,7 +269,7 @@ footer .in{display:flex;justify-content:space-between}
 </style>
 </head>
 <body><script src="navi.js?v=2"></script>
-<div class="entwurf">Entwurf Anmutung, Variante {{name}} · Zitate sind erfunden, Preise und Logos Platzhalter</div>
+<div class="entwurf">{{hinweis}}</div>
 
 <header><div class="in">
   <div class="marke"><img src="img/logo.jpg" alt="ETH">ETH Solutions</div>
@@ -291,8 +292,8 @@ footer .in{display:flex;justify-content:space-between}
 <!-- 1a Beweis -->
 <section class="beweis"><div class="in">
   <div class="kick">{{beweis_kopf}}</div>
-  <div class="zahl"><b>8.000</b><h2>Behälter reinigen wir im Jahr.<br>{{beweis_zeile2}}</h2></div>
-  <p class="lead">{{beweis_einleitung}}Wir sind nicht irgendjemand mit Hochdruckreiniger und Anhänger, sondern Profis für Müllstandplätze, mit eigenem Fahrzeug, eingespielten Teams und festen Abläufen.</p>
+  <div class="zahl"><b>8.000</b><h2>{{beweis_ueberschrift}}</h2></div>
+  <p class="lead">{{beweis_absatz}}</p>
   <div class="galerie">
     <div class="vn"><div class="bild"><img src="img/sp1-vorher.jpg" alt=""><img class="nach" src="img/sp1-nachher.jpg" alt=""><div class="linie"></div><div class="griff">⟷</div><span class="l">vorher</span><span class="r">nachher</span></div>
       <div class="txt"><b>Waschbetonbox mit Treppe</b><span>Eimsbüttel · Box, Stufen und Pflaster</span></div></div>
@@ -462,5 +463,6 @@ fetch('https://api.brightsky.dev/current_weather?dwd_station_id=01975').then(fun
 </script>
 <script>/* Zahl neben der Überschrift nur, wenn diese zwei Zeilen hat */
 (function(){function p(){document.querySelectorAll('.zahl').forEach(function(z){z.classList.remove('gestapelt');if(getComputedStyle(z).flexDirection==='column')return;var h=z.querySelector('h2');var lh=parseFloat(getComputedStyle(h).lineHeight);if(h.offsetHeight>lh*2.5)z.classList.add('gestapelt')})}addEventListener('load',p);addEventListener('resize',p);if(document.fonts)document.fonts.ready.then(p)})();</script>
+<script src="/draft/_editor/editor.js" defer></script>
 </body>
 </html>
