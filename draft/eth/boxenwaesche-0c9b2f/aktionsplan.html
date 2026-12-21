@@ -77,6 +77,11 @@ details summary{cursor:pointer;color:var(--rot);font-size:14px}
   var lokal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   var API = lokal ? location.origin : 'https://eth-aktionsplan.empty-unit-c43c.workers.dev';
   var schluessel = (location.hash.match(/k=([A-Za-z0-9_-]{20,80})/) || [])[1];
+  // Einmal mit vollständigem Link geöffnet: Schlüssel im Browser merken, damit auch die Karte in der Übersicht funktioniert
+  try {
+    if (schluessel) localStorage.setItem('aktionsplan-schluessel', schluessel);
+    else { schluessel = localStorage.getItem('aktionsplan-schluessel') || undefined; if (schluessel) history.replaceState(null, '', '#k=' + schluessel); }
+  } catch (e) {}
   var STATUS = ['offen', 'in Arbeit', 'wartet', 'erledigt'];
   var doc = null, offen = 0, nachladen = false;
   var $ = function (s) { return document.querySelector(s); };
@@ -243,7 +248,7 @@ details summary{cursor:pointer;color:var(--rot);font-size:14px}
   });
 
   if (!schluessel) {
-    $('#inhalt').innerHTML = '<div class="leer">Dieser Link ist unvollständig. Bitte nutzen Sie den Link aus der Mail.</div>';
+    $('#inhalt').innerHTML = '<div class="leer">Für den Aktionsplan brauchen Sie den vollständigen Link aus der Mail (er endet auf „#k=…“). Einmal damit geöffnet, merkt sich Ihr Browser den Zugang.</div>';
     $('#meta').textContent = '';
     return;
   }
