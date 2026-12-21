@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<!-- Erzeugt aus quelle/ mit quelle/bauen.py. Nicht hier ändern, sondern in quelle/seite.html bzw. quelle/teil-*.html. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Müllstandplatz-Reinigung für Verwaltungen | ETH Solutions (Entwurf Variante {{name}})</title>
+<style>
+:root{--rot:#d51224;--rot-d:#a80d1c;--anth:#3d4548;--anth-m:#5a6166;--silber:#d8dada;--grau:#f4f5f5;--weiss:#fff;--mid:#7a8186;--ok:#2c8c4a;--ok-bg:#e8f5ec;--warn:#d68a00;--warn-bg:#fdf3e0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Roboto,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;color:var(--anth);line-height:1.5;font-size:17px;background:#fff}
+img{display:block;max-width:100%}
+.in{max-width:1200px;margin:0 auto;padding:0 32px}
+.btn{display:inline-block;background:var(--rot);color:#fff;font-weight:500;padding:15px 26px;border-radius:4px;text-decoration:none;font-size:17px;border:0}
+.btn:hover{background:var(--rot-d)}
+.btn.ghost{background:#fff;color:var(--rot);border:2px solid var(--rot);padding:13px 24px}
+.btn.klein{padding:11px 18px;font-size:15px}
+.kick{color:var(--rot);font-weight:700;font-size:15px;letter-spacing:.02em;text-transform:uppercase}
+h1,h2,h3{line-height:1.15;margin:0}
+h2{font-size:38px;font-weight:700}
+.lead{font-size:19px;color:var(--anth-m);max-width:720px;margin:12px 0 0}
+section{padding:84px 0}
+.entwurf{position:fixed;right:12px;bottom:12px;background:var(--anth);color:#fff;font-size:12px;padding:6px 10px;border-radius:3px;z-index:50;opacity:.9}
+
+/* Kopf */
+header{border-bottom:1px solid var(--silber);background:#fff;position:sticky;top:0;z-index:20}
+header .in{display:flex;align-items:center;justify-content:space-between;height:76px}
+.marke{display:flex;align-items:center;gap:12px;font-weight:700;font-size:15px;color:var(--anth)}
+.marke img{height:52px}
+.kopf-r{display:flex;align-items:center;gap:22px;font-size:15px}
+.kopf-r .tel{color:var(--anth);text-decoration:none;font-weight:500}
+
+/* Hero */
+.hero{padding:44px 0 56px;background:linear-gradient(180deg,#fff 0,#fff 70%,var(--grau) 100%)}
+.hero .in{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:48px;align-items:center}
+.video{position:relative;border-radius:8px;overflow:hidden;aspect-ratio:16/9;box-shadow:0 18px 40px rgba(30,40,30,.25)}
+.video img{width:100%;height:100%;object-fit:cover}
+.video .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.95);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.video .play::after{content:"";border-left:26px solid var(--rot);border-top:16px solid transparent;border-bottom:16px solid transparent;margin-left:7px}
+.video .ut{position:absolute;bottom:18px;left:0;right:0;text-align:center}
+.video .ut span{background:rgba(0,0,0,.6);color:#fff;padding:4px 10px;font-size:16px;border-radius:3px}
+.video .ton{position:absolute;top:14px;right:14px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;padding:5px 10px;border-radius:20px}
+.video .ki{position:absolute;top:14px;left:14px;background:rgba(255,255,255,.85);color:var(--anth);font-size:11px;padding:3px 8px;border-radius:3px}
+.hero h1{font-size:44px;margin:10px 0 14px}
+.hero .fw{font-size:18px;color:var(--anth-m)}
+.haken{list-style:none;padding:0;margin:20px 0;font-size:18px}
+.haken li{padding:5px 0 5px 34px;position:relative}
+.haken li::before{content:"";position:absolute;left:0;top:7px;width:22px;height:22px;border-radius:50%;background:var(--rot)}
+.haken li::after{content:"";position:absolute;left:7px;top:11px;width:6px;height:11px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.bek{background:var(--ok-bg);color:#1f6a37;padding:12px 16px;border-radius:4px;font-size:16px;margin-bottom:20px}
+.klein-u{font-size:13px;color:var(--mid);margin-top:8px}
+
+/* Beweis */
+.beweis{background:var(--grau);padding-top:36px}
+.zahl{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.zahl b{font-size:64px;color:var(--rot);line-height:1}
+.galerie{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:34px}
+.vn{background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.vn .bild{position:relative;aspect-ratio:4/3;overflow:hidden}
+.vn .bild img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vn .bild .nach{clip-path:inset(0 0 0 50%)}
+.vn .bild .linie{position:absolute;top:0;bottom:0;left:50%;width:3px;background:#fff;transform:translateX(-50%)}
+.vn .bild .griff{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:var(--rot);font-weight:700;font-size:18px}
+.vn .bild .l,.vn .bild .r{position:absolute;bottom:10px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:2px 8px;border-radius:3px}
+.vn .bild .l{left:10px}.vn .bild .r{right:10px}
+.vn .txt{padding:14px 16px;font-size:15px}
+.vn .txt b{display:block;font-size:16px}
+.vn .txt span{color:var(--mid);font-size:13px}
+.logos{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:38px;flex-wrap:wrap}
+.logos .reihe{display:flex;flex-wrap:wrap;gap:16px;align-items:center;color:var(--mid);font-size:14px}
+.logo-ph{width:150px;height:52px;border:1px dashed #b9bdbe;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mid);background:#fff}
+
+/* Anlass */
+.saison{background:var(--warn-bg);border-left:5px solid var(--warn);padding:14px 18px;border-radius:4px;margin-top:30px;font-size:17px}
+.saison b{color:#8a5a00}
+.drei{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:34px}
+.drei div{border-top:4px solid var(--rot);padding-top:16px}
+.drei h3{font-size:21px;margin-bottom:8px}
+.drei p{margin:0;color:var(--anth-m)}
+
+/* Autark */
+.autark{background:var(--anth);color:#fff}
+.autark .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+.autark .lead{color:#c9cdcf}
+.autark .foto{border-radius:8px;overflow:hidden;position:relative}
+.autark .foto .ki{position:absolute;bottom:10px;left:10px;background:rgba(255,255,255,.85);color:var(--anth);font-size:11px;padding:3px 8px;border-radius:3px}
+.punkte{margin-top:26px}
+.punkte div{display:grid;grid-template-columns:56px 1fr;gap:14px;padding:14px 0;border-top:1px solid #5a6166}
+.punkte .nr{width:44px;height:44px;border-radius:50%;background:var(--rot);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:19px}
+.punkte b{display:block;font-size:19px}
+.punkte span{color:#c9cdcf;font-size:16px}
+
+/* Rechner */
+.rechner{background:var(--grau)}
+.r-box{background:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.08);margin-top:34px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+.r-ein{padding:32px;border-right:1px solid var(--grau)}
+.r-aus{padding:32px}
+.r-ein h3,.r-aus h3{font-size:15px;text-transform:uppercase;color:var(--mid);letter-spacing:.04em;margin-bottom:12px}
+.zeile{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid var(--grau);font-size:17px}
+.zeile small{display:block;color:var(--mid);font-size:13px}
+.zaehler{display:flex;align-items:center;gap:12px}
+.zaehler i{font-style:normal;width:38px;height:38px;border-radius:50%;border:2px solid var(--silber);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:var(--anth)}
+.zaehler i.p{border-color:var(--rot);color:var(--rot)}
+.zaehler b{min-width:28px;text-align:center;font-size:20px}
+.haekchen{display:flex;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--grau)}
+.haekchen .k{width:24px;height:24px;border-radius:4px;background:var(--rot);position:relative}
+.haekchen .k::after{content:"";position:absolute;left:8px;top:3px;width:6px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.r-hint{font-size:14px;color:var(--mid);margin-top:14px}
+.r-hint a{color:var(--rot)}
+.spalten{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sp{border:2px solid var(--silber);border-radius:8px;padding:22px 18px;text-align:center;position:relative}
+.sp.best{border-color:var(--rot);background:#fff8f8}
+.sp.best::before{content:"Empfehlung";position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--rot);color:#fff;font-size:12px;font-weight:700;padding:3px 12px;border-radius:3px}
+.sp h4{margin:0;font-size:19px}
+.sp .preis{font-size:40px;font-weight:700;margin:10px 0 4px;color:var(--anth)}
+.sp .preis small{font-size:16px;font-weight:400;color:var(--mid)}
+.sp .bed{font-size:14px;color:var(--mid);min-height:42px}
+.sp .btn{margin-top:14px;width:100%;font-size:15px;padding:13px 10px}
+.spar{background:var(--ok-bg);color:#1f6a37;font-weight:500;padding:12px 16px;border-radius:4px;margin-top:18px}
+.exp{font-size:14px;color:#8a5a00;background:var(--warn-bg);padding:9px 14px;border-radius:4px;margin-top:8px}
+.fuss{font-size:13px;color:var(--mid);margin-top:10px}
+
+.formular{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:36px;margin-top:28px;background:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.08);padding:32px}
+.auswahl{background:var(--grau);padding:12px 16px;border-radius:4px;font-size:15px;margin-bottom:16px}
+.auswahl a{color:var(--rot);margin-left:6px}
+.felder{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.feld label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+.feld label em{font-style:normal;color:var(--mid);font-weight:400}
+.feld .i{border:1px solid #c3c8c9;border-radius:4px;height:46px;background:#fff}
+.feld.voll{grid-column:1/-1}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips span{border:1px solid #c3c8c9;border-radius:20px;padding:7px 14px;font-size:14px}
+.chips span.an{border-color:var(--rot);color:var(--rot);background:#fff5f5}
+.ds{font-size:13px;color:var(--mid);margin:14px 0}
+.schritte{display:flex;gap:10px;margin-top:18px}
+.schritte div{flex:1;background:var(--grau);border-radius:6px;padding:12px;font-size:14px}
+.schritte b{display:block;color:var(--rot);font-size:22px;line-height:1}
+.stimme{background:var(--grau);border-radius:8px;padding:24px;position:relative}
+.stimme .q{font-size:60px;color:var(--rot);line-height:.6;font-family:Georgia,serif}
+.stimme p{font-size:18px;font-style:italic;margin:10px 0}
+.stimme .wer{font-size:14px;color:var(--mid)}
+.stimme .ph{position:absolute;top:10px;right:10px;font-size:11px;background:var(--warn-bg);color:#8a5a00;padding:2px 8px;border-radius:3px}
+
+/* Wohnungsunternehmen */
+.wu .in{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:48px;align-items:center}
+.wu ul{padding-left:20px;font-size:17px;color:var(--anth-m)}
+.wu .karte{background:var(--anth);color:#fff;border-radius:10px;padding:30px}
+.wu .karte p{color:#c9cdcf;font-size:15px}
+
+/* Auch möglich */
+.auch{padding:56px 0;background:var(--grau)}
+.auch .liste{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.auch .liste span{background:#fff;border:1px solid var(--silber);border-radius:4px;padding:10px 16px;font-size:16px}
+
+/* FAQ */
+.faq details{border-bottom:1px solid var(--silber);padding:18px 0}
+.faq summary{font-size:19px;font-weight:500;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+.faq summary::after{content:"+";color:var(--rot);font-size:26px;line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq p{color:var(--anth-m);margin:10px 0 0;max-width:820px}
+
+/* Schluss */
+.schluss{position:relative;color:#fff;padding:0;overflow:hidden}
+.schluss img{width:100%;height:520px;object-fit:cover;object-position:80% 35%}
+.autark .foto img{aspect-ratio:4/3;width:100%;object-fit:cover}
+.schluss img.knien{object-position:70% 50%}
+.schluss::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(25,30,32,.88) 0,rgba(25,30,32,.6) 45%,rgba(25,30,32,0) 75%)}
+.schluss .ueber .in{width:100%;box-sizing:border-box}
+.schluss .ueber{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:center}
+.schluss h2{font-size:46px;max-width:620px}
+.schluss p{font-size:21px;max-width:640px;color:#eef0f0}
+footer{background:#2b3134;color:#aab0b3;font-size:13px;padding:22px 0}
+footer .in{display:flex;justify-content:space-between}
+
+@media (max-width:820px){
+  body{font-size:16px}
+  .in{padding:0 18px}
+  header .in{height:60px}.marke img{height:38px}.kopf-r .tel{display:none}
+  .hero{padding:0 0 30px}.hero .in{grid-template-columns:1fr;gap:18px;padding:0}
+  .video{border-radius:0;box-shadow:none}
+  .hero .txt{padding:0 18px}
+  .hero h1{font-size:30px}
+  h2{font-size:28px}
+  .haken{font-size:16px;margin:12px 0}
+  .galerie{grid-template-columns:repeat(3,82%);overflow-x:auto;gap:12px}
+  .drei,.autark .in,.r-box,.formular,.wu .in,.spalten,.felder{grid-template-columns:1fr}
+  section{padding:56px 0}
+  .zahl b{font-size:44px}
+  .schluss h2{font-size:30px}
+  .r-ein{border-right:0}
+}
+
+/* Varianten: Einstieg klassisch (A) und Forscher (B) */
+.vhero{position:relative;height:calc(100vh - 76px);min-height:640px;max-height:780px;overflow:hidden;color:#fff}
+.vhero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 40%}
+.vhero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,20,15,.85) 0,rgba(15,20,15,.55) 45%,rgba(15,20,15,.05) 78%)}
+.vhero .in{position:relative;z-index:2;height:100%;display:flex;align-items:center}
+.vinh{max-width:640px}
+.doku{display:inline-block;border-left:4px solid var(--rot);background:rgba(0,0,0,.55);padding:7px 14px;font-size:15px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:18px;font-weight:500}
+.vhero h1{font-size:54px;line-height:1.08;margin:0 0 18px}
+.vhero .was{font-size:20px;color:#eef0ec;margin:0 0 20px}
+.vhaken{display:flex;gap:22px;font-size:17px;margin-bottom:26px;flex-wrap:wrap}
+.vhaken span::before{content:"✓ ";color:#ff6b78;font-weight:700}
+.vbtns{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.vspot{display:flex;align-items:center;gap:10px;font-size:16px;border:2px solid rgba(255,255,255,.8);padding:12px 18px;border-radius:4px}
+.vspot i{font-style:normal;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--rot);display:flex;align-items:center;justify-content:center;font-size:12px}
+.vklein{font-size:13px;color:#cfd5cc;margin-top:10px}
+.vhero.klassisch>img{object-position:70% 40%}
+.vhero.klassisch::after{background:linear-gradient(90deg,rgba(30,36,38,.88) 0,rgba(30,36,38,.6) 45%,rgba(30,36,38,0) 75%)}
+.vhero .ki{position:absolute;z-index:2;right:16px;bottom:14px;font-size:12px;background:rgba(255,255,255,.85);color:var(--anth);padding:3px 8px;border-radius:3px}
+.vhero .loop{position:absolute;z-index:2;right:16px;top:16px;font-size:12px;background:rgba(0,0,0,.5);padding:4px 10px;border-radius:20px}
+.beweis{padding-top:72px}
+.unter-galerie{display:flex;align-items:center;justify-content:center;gap:20px;margin-top:30px;font-size:19px;font-weight:500}
+@media(max-width:700px){.unter-galerie{flex-direction:column;gap:12px}}
+.vn.cta{display:flex;align-items:center;justify-content:center;background:var(--anth);color:#fff;padding:28px;text-align:left}
+.vn.cta b{font-size:24px;display:block}
+.vn.cta p{color:#c9cdcf;font-size:16px}
+.stimmen{background:#fff}
+.st3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:34px}
+.sk{background:var(--grau);border-radius:10px;padding:26px;position:relative;display:flex;flex-direction:column}
+.sk .bsp{position:absolute;top:12px;right:12px;font-size:11px;background:var(--warn-bg);color:#8a5a00;padding:2px 8px;border-radius:3px}
+.sterne{color:#e2a400;font-size:18px;letter-spacing:2px}
+.sk p{font-size:18px;line-height:1.5;margin:12px 0 18px;flex:1}
+.wer{display:flex;gap:12px;align-items:center;font-size:14px;color:var(--mid)}
+.wer b{display:block;color:var(--anth);font-size:15px}
+.av{width:44px;height:44px;border-radius:50%;background:var(--rot);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex:none}
+@media (max-width:820px){
+  .vhero{height:auto;min-height:0;max-height:none;padding:70px 0 40px}
+  .vhero::after{background:linear-gradient(180deg,rgba(15,20,15,.35) 0,rgba(15,20,15,.85) 55%)}
+  .vhero h1{font-size:32px}.vhero .was{font-size:17px}
+  .st3{grid-template-columns:1fr}
+  .galerie{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:82%}
+  .vhero{padding-top:230px}
+  .vhero>img{object-position:62% 0;height:420px}
+  .vhero::after{background:linear-gradient(180deg,rgba(15,20,15,0) 0,rgba(15,20,15,.2) 160px,rgba(15,20,15,.95) 330px)}
+}
+.autark .in{display:block}
+.autark .foto.breit{margin-top:26px}
+.autark .foto.breit img{aspect-ratio:auto;width:100%;height:auto}
+.punkte.reihe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:30px}
+@media(max-width:700px){.punkte.reihe{grid-template-columns:1fr;gap:0}.autark .foto.breit img{aspect-ratio:4/3;object-fit:cover;object-position:30% 50%}}
+/* Rückmeldung ETH 15.12. */
+.nutzen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:6px 0 28px;max-width:660px}
+.nutzen div{border-left:3px solid #ff6b78;padding:2px 0 2px 12px}
+.nutzen b{display:block;font-size:19px;color:#fff;line-height:1.25}
+.nutzen span{display:block;font-size:15px;color:#dfe3e4;margin-top:3px}
+.logoband{background:#fff;padding:22px 0;border-bottom:1px solid var(--silber)}
+.logoband .in{display:flex;align-items:center;justify-content:center;gap:22px;flex-wrap:wrap;color:var(--mid);font-size:15px}
+.zahl{flex-wrap:nowrap;align-items:last baseline;gap:30px;margin-top:6px}
+.zahl b{font-size:100px;letter-spacing:-1px}
+.zahl h2{margin:0}
+.saison{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+.saison .temp{background:#fff;border-radius:4px;padding:8px 14px;font-size:16px;white-space:nowrap}
+.saison .temp b{color:var(--anth)}
+.saison .temp em{font-style:normal;margin-left:8px;color:#8a5a00}
+.saison .temp small{display:block;font-size:11px;color:var(--mid)}
+.takt{display:flex;gap:4px;justify-content:center;margin:10px 0 0;flex-wrap:wrap}
+.takt span{font-size:13px;border:1px solid var(--silber);border-radius:20px;padding:4px 10px;background:#fff;color:var(--anth)}
+.takt span.an{background:var(--rot);border-color:var(--rot);color:#fff}
+.vhero>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vspot{cursor:pointer}
+@media(max-width:700px){.nutzen{grid-template-columns:1fr;gap:10px}.zahl{flex-direction:column;align-items:flex-start;gap:2px}.zahl b{font-size:64px}.saison .temp{white-space:normal}}
+/* Zahl nur neben genau zwei Zeilen, sonst darüber (Tilman 21.12.) */
+@media(min-width:701px) and (max-width:820px){.zahl b{font-size:74px}}
+.zahl.gestapelt{flex-direction:column;align-items:flex-start;gap:2px}
+.zahl.gestapelt b{font-size:64px}
+</style>
+</head>
+<body><script src="navi.js?v=2"></script>
+<div class="entwurf">Entwurf Anmutung, Variante {{name}} · Zitate sind erfunden, Preise und Logos Platzhalter</div>
+
+<header><div class="in">
+  <div class="marke"><img src="img/logo.jpg" alt="ETH">ETH Solutions</div>
+  <div class="kopf-r"><a class="tel" href="#">040 / … …</a><a class="btn klein" href="#rechner">Preis berechnen</a></div>
+</div></header>
+
+<!-- 1 Einstieg (je Variante in quelle/teil-*.html) -->
+{{einstieg_bild}}
+  <div class="in"><div class="vinh">
+{{einstieg_text}}
+    <div class="nutzen"><div><b>Profis am Werk</b><span>rund 8.000 Behälter im Jahr</span></div><div><b>Kein Aufwand für Sie</b><span>Wasser und Strom bringen wir mit</span></div><div><b>Umweltfreundlich</b><span>nur Wasser, keine Chemie</span></div></div>
+    <div class="vbtns"><a class="btn" href="#rechner">Was kostet die Reinigung? Jetzt berechnen</a>{{einstieg_knopf}}</div>
+    <div class="vklein">Richtpreis sofort online · unverbindlich · netto</div>
+  </div></div>
+{{einstieg_ende}}</div>
+
+<!-- 1b Logos (Call 15.12.: direkt als Beweis nach oben) -->
+<section class="logoband"><div class="in"><span>Wir arbeiten unter anderem für</span><div class="logo-ph">Logo 1</div><div class="logo-ph">Logo 2</div><div class="logo-ph">Logo 3</div></div></section>
+
+<!-- 1a Beweis -->
+<section class="beweis"><div class="in">
+  <div class="kick">{{beweis_kopf}}</div>
+  <div class="zahl"><b>8.000</b><h2>Behälter reinigen wir im Jahr.<br>{{beweis_zeile2}}</h2></div>
+  <p class="lead">{{beweis_einleitung}}Wir sind nicht irgendjemand mit Hochdruckreiniger und Anhänger, sondern Profis für Müllstandplätze, mit eigenem Fahrzeug, eingespielten Teams und festen Abläufen.</p>
+  <div class="galerie">
+    <div class="vn"><div class="bild"><img src="img/sp1-vorher.jpg" alt=""><img class="nach" src="img/sp1-nachher.jpg" alt=""><div class="linie"></div><div class="griff">⟷</div><span class="l">vorher</span><span class="r">nachher</span></div>
+      <div class="txt"><b>Waschbetonbox mit Treppe</b><span>Eimsbüttel · Box, Stufen und Pflaster</span></div></div>
+    <div class="vn"><div class="bild"><img src="img/sp2-vorher.jpg" alt=""><img class="nach" src="img/sp2-nachher.jpg" alt=""><div class="linie"></div><div class="griff">⟷</div><span class="l">vorher</span><span class="r">nachher</span></div>
+      <div class="txt"><b>Doppelbox an der Einfahrt</b><span>Wandsbek · Box außen, Fugen am Platz</span></div></div>
+    <div class="vn"><div class="bild"><img src="img/sp3-vorher.jpg" alt=""><img class="nach" src="img/sp3-nachher.jpg" alt=""><div class="linie"></div><div class="griff">⟷</div><span class="l">vorher</span><span class="r">nachher</span></div>
+      <div class="txt"><b>Gang zwischen zwei Boxen</b><span>Winterhude · Moos auf den Stufen entfernt</span></div></div>
+    <div class="vn"><div class="bild"><img src="img/sp4-vorher.jpg" alt=""><img class="nach" src="img/sp4-nachher.jpg" alt=""><div class="linie"></div><div class="griff">⟷</div><span class="l">vorher</span><span class="r">nachher</span></div>
+      <div class="txt"><b>Zugang zum Standplatz</b><span>Bergedorf · Pflaster und Boxen gereinigt</span></div></div>
+    <div class="vn"><div class="bild"><img src="img/sp5-vorher.jpg" alt=""><img class="nach" src="img/sp5-nachher.jpg" alt=""><div class="linie"></div><div class="griff">⟷</div><span class="l">vorher</span><span class="r">nachher</span></div>
+      <div class="txt"><b>Standplatz mit Großbehältern</b><span>Altona · Gang, Stufe und Behälter</span></div></div>
+    <div class="vn"><div class="bild"><img src="img/sp6-vorher.jpg" alt=""><img class="nach" src="img/sp6-nachher.jpg" alt=""><div class="linie"></div><div class="griff">⟷</div><span class="l">vorher</span><span class="r">nachher</span></div>
+      <div class="txt"><b>Boxenanlage mit Stahltüren</b><span>Harburg · Box außen und Pflaster</span></div></div>
+  </div>
+  <div class="unter-galerie"><span>Wie sieht es bei Ihnen aus?</span><a class="btn" href="#rechner">Preis für Ihren Bestand berechnen</a></div>
+</div></section>
+
+<!-- 2 Anlass -->
+<section><div class="in">
+  <div class="kick">Kennen Sie das?</div>
+  <h2>Jeden Sommer derselbe Anruf.</h2>
+  <div class="drei">
+    <div><h3>Es riecht.</h3><p>Im Sommer steht der Geruch im Hof. Um die Box wächst Moos, auf dem Pflaster kleben Reste, die Hecke wächst hinein.</p></div>
+    <div><h3>Die Mieter beschweren sich.</h3><p>Erst beim Hausmeister, dann bei Ihnen, dann im Beirat. Jedes Jahr wieder.</p></div>
+    <div><h3>Der Hausmeister kann es nicht.</h3><p>Am Standplatz gibt es kein Wasser, und für eine Grundreinigung fehlen ihm Zeit und Gerät.</p></div>
+  </div>
+  <div class="saison"><div><b>Die Saison beginnt, sobald es dauerhaft wärmer als 5 Grad ist.</b> Meist im Februar oder März. Wer jetzt anfragt, bekommt die ersten Termine.</div><div class="temp" id="temp" hidden>Hamburg gerade: <b id="temp-wert">–</b><em id="temp-satz"></em><small>Quelle: Deutscher Wetterdienst, Station Fuhlsbüttel</small></div></div>
+</div></section>
+
+<!-- 3 Autark -->
+<section class="autark" id="ablauf"><div class="in">
+  <div class="kick" style="color:#ff8a92">So geht es</div>
+  <h2>Wir bringen alles mit. Sie müssen nichts tun.</h2>
+  <div class="foto breit"><img src="img/ab-wagen.jpg" alt="Offener ETH-Transporter mit Wassertank, Generator und Schlauchtrommel, dahinter reinigt ein Mitarbeiter eine Müllbox"></div>
+  <div class="punkte reihe">
+      <div><span class="nr">1</span><p style="margin:0"><b>Kein Wasseranschluss</b><span>Wasser und Strom kommen mit dem Fahrzeug, die Lanze reicht bis zu 45 Meter weit.</span></p></div>
+      <div><span class="nr">2</span><p style="margin:0"><b>Wir organisieren den Zugang</b><span>Meist muss niemand aufschließen oder vor Ort sein. Nur wenn nötig, stimmen wir vorher kurz einen Termin mit dem Hausmeister ab.</span></p></div>
+      <div><span class="nr">3</span><p style="margin:0"><b>In einem Durchgang fertig</b><span>Boxen außen und innen, Behälter, Boden am Standplatz. Umweltfreundlich, nur mit Wasser und Druck, ohne Chemie.</span></p></div>
+  </div>
+</div></section>
+
+<!-- 4 Stimmen -->
+<section class="stimmen"><div class="in">
+  <div class="kick">Was Kunden sagen</div>
+  <h2>Kleiner Aufwand, große Wirkung: Alle sind zufrieden.</h2>
+  <div class="st3">
+    <div class="sk"><span class="bsp">Beispielzitat</span><div class="sterne">★★★★★</div><p>„Früher kam jeden Juli der Anruf: Die Müllbox stinkt, machen Sie was. Heute steht die Reinigung im Vertrag, und ich muss mich um nichts mehr kümmern.“</p><div class="wer"><span class="av">S</span><div><b>Sabine K.</b>Objektbetreuerin, Hausverwaltung in Hamburg-Nord</div></div></div>
+    <div class="sk"><span class="bsp">Beispielzitat</span><div class="sterne">★★★★★</div><p>„Wir haben über hundert Standplätze im Bestand. ETH reinigt alle einmal im Jahr nach Plan, ohne dass wir Termine abstimmen oder jemand aufschließen muss.“</p><div class="wer"><span class="av">M</span><div><b>Markus T.</b>Bestandsmanagement, Wohnungsunternehmen</div></div></div>
+    <div class="sk"><span class="bsp">Beispielzitat</span><div class="sterne">★★★★★</div><p>„Ich habe an dem Platz weder Wasser noch Zeit. Die bringen alles mit, sind in einer Stunde durch, und die Box sieht aus wie neu.“</p><div class="wer"><span class="av">J</span><div><b>Jens P.</b>Hausmeister, Wohnanlage in Wandsbek</div></div></div>
+  </div>
+</div></section>
+
+<!-- 5 Rechner -->
+<section class="rechner" id="rechner"><div class="in">
+  <div class="kick">Richtpreis in einer Minute</div>
+  <h2>Was kostet Ihre Müllbox?</h2>
+  <p class="lead">Geben Sie Ihren Bestand ein. Sie sehen sofort beide Preise und entscheiden dann, ob Sie ein Angebot möchten.</p>
+  <div class="r-box">
+    <div class="r-ein">
+      <h3>Ihr Bestand</h3>
+      <div class="zeile"><span>Große Boxen<small>für 4-Rad-Behälter oder Doppelschrank</small></span><span class="zaehler"><i>–</i><b>6</b><i class="p">+</i></span></div>
+      <div class="zeile"><span>Kleine Boxen</span><span class="zaehler"><i>–</i><b>4</b><i class="p">+</i></span></div>
+      <div class="zeile"><span>Behälter 2-Rad</span><span class="zaehler"><i>–</i><b>0</b><i class="p">+</i></span></div>
+      <div class="zeile"><span>Behälter 4-Rad</span><span class="zaehler"><i>–</i><b>8</b><i class="p">+</i></span></div>
+      <div class="haekchen"><span class="k"></span>Boxen auch innen reinigen</div>
+      <div class="zeile"><span>Standorte</span><span class="zaehler"><i>–</i><b>3</b><i class="p">+</i></span></div>
+      <p class="r-hint">Schätzen genügt, das Angebot prüft den Bestand.<br><a href="#">Bestand beim Hausmeister erfragen ✉</a></p>
+    </div>
+    <div class="r-aus">
+      <h3>Ihr Richtpreis</h3>
+      <div class="spalten">
+        <div class="sp"><h4>Einmalig</h4><div class="preis">XXX €</div><div class="bed">netto, zzgl. Anfahrt ab XX € je Standort</div><a class="btn ghost" href="#form">Angebot einmalig</a></div>
+        <div class="sp best"><h4>Vertrag</h4><div class="takt"><span>jedes Jahr</span><span class="an">alle 2 Jahre</span><span>alle 3 Jahre</span></div><div class="preis">XXX € <small>/ Reinigung</small></div><div class="bed">netto, Anfahrt inklusive, feste Laufzeit</div><a class="btn" href="#form">Angebot Vertrag</a></div>
+      </div>
+      <div class="spar">Mit Vertrag sparen Sie rund XXX € je Reinigung.</div>
+      <div class="exp">Express binnen 6 Werktagen mit Aufschlag, sobald die Saison läuft.</div>
+      <p class="fuss">Richtpreis, netto zzgl. MwSt. Verbindlich ist das Angebot; große Objekte nach Besichtigung. Ab 10 Standorten machen wir Ihnen einen eigenen Preis.</p>
+    </div>
+  </div>
+
+  <div class="formular" id="form">
+    <div>
+      <div class="auswahl">Ihre Auswahl: 10 Boxen (auch innen), 8 Behälter, 3 Standorte · <b>Vertrag, alle 2 Jahre</b> · XXX € je Reinigung <a href="#">ändern</a></div>
+      <div class="felder">
+        <div class="feld"><label>Name</label><div class="i"></div></div>
+        <div class="feld"><label>Verwaltung oder Unternehmen</label><div class="i"></div></div>
+        <div class="feld"><label>E-Mail</label><div class="i"></div></div>
+        <div class="feld"><label>Telefon <em>für Rückfragen, freiwillig</em></label><div class="i"></div></div>
+        <div class="feld voll"><label>Wo stehen die Boxen? <em>PLZ oder Stadtteile</em></label><div class="i"></div></div>
+        <div class="feld voll"><label>Wofür brauchen Sie das Angebot? <em>freiwillig</em></label>
+          <div class="chips"><span>Auftrag</span><span class="an">Vorlage für Beirat oder Eigentümer</span><span>Budget nächstes Jahr</span></div></div>
+        <div class="feld voll"><div class="chips"><span>☐ Wir sind schon ETH-Kunde</span><span>☐ Weitere Flächen (Pflaster, Einfahrt …)</span></div></div>
+      </div>
+      <p class="ds">☐ Ich habe die Datenschutzhinweise gelesen.</p>
+      <a class="btn" href="#">Unverbindliches Angebot anfordern</a>
+      <div class="schritte">
+        <div><b>1</b>Angebot per Mail in [Frist]</div>
+        <div><b>2</b>Termin in der Saison</div>
+        <div><b>3</b>Reinigung, den Zugang organisieren wir</div>
+      </div>
+    </div>
+    <div class="stimme">
+      <span class="ph">Beispielzitat</span>
+      <div class="q">“</div>
+      <p>Ich habe das Angebot ausgedruckt und in die Eigentümerversammlung mitgenommen. Beschlossen war es in fünf Minuten.</p>
+      <div class="wer">Claudia R., Hausverwaltung in Eimsbüttel</div>
+    </div>
+  </div>
+</div></section>
+
+<!-- 8 Wohnungsunternehmen -->
+<section class="wu"><div class="in">
+  <div>
+    <div class="kick">Für Wohnungsunternehmen</div>
+    <h2>Viele Standorte? Dann reden wir über einen Rahmenvertrag.</h2>
+    <ul>
+      <li>Alle Standplätze nach Plan: jedes Jahr, alle zwei oder alle drei Jahre</li>
+      <li>Kombinierbar mit Hausmeisterdienst, Grünpflege und Abfallmanagement von ETH</li>
+      <li>Ein Ansprechpartner für den ganzen Bestand</li>
+    </ul>
+  </div>
+  <div class="karte">
+    <h3 style="font-size:22px">Gespräch vereinbaren</h3>
+    <p>Wir rufen Sie zurück, zu der Zeit, die Ihnen passt.</p>
+    <a class="btn" href="#">Rückruf anfordern</a>
+  </div>
+</div></section>
+
+<!-- 9 Auch möglich -->
+<section class="auch"><div class="in">
+  <h2 style="font-size:28px">Wenn wir schon da sind</h2>
+  <p class="lead" style="font-size:17px">Diese Flächen reinigen wir im selben Einsatz mit, nach Aufwand. Kreuzen Sie es im Formular an.</p>
+  <div class="liste"><span>Pflaster und Wege</span><span>Tiefgarageneinfahrt</span><span>Kellerniedergang</span><span>Mauerwerk</span><span>Spielgeräte</span><span>Müllraum innen</span></div>
+</div></section>
+
+<!-- 10 Fragen -->
+<section class="faq"><div class="in">
+  <h2>Häufige Fragen</h2>
+  <div style="margin-top:20px">
+    <details open><summary>Wann wird gereinigt?</summary><p>Sobald es dauerhaft wärmer als 5 Grad ist, meist von Februar oder März bis November. Darunter frieren Schläuche und Leitungen. Im Vertrag planen wir die Termine für Sie; bei Einzelaufträgen kann es ab September in die nächste Saison rutschen.</p></details>
+    <details><summary>Wohin geht das Schmutzwasser?</summary><p>[Antwort Fachbereich]</p></details>
+    <details><summary>Arbeiten Sie mit Chemie?</summary><p>Nein. Wir reinigen umweltfreundlich, nur mit Wasser und Druck.</p></details>
+    <details><summary>Reinigen Sie auch die Behälter innen?</summary><p>[Antwort Fachbereich]</p></details>
+    <details><summary>Was ist in den Preisen enthalten?</summary><p>Alle Preise netto. Beim Einzelauftrag kommt die Anfahrt je Standort dazu, im Vertrag ist sie enthalten.</p></details>
+    <details><summary>In welchem Gebiet sind Sie unterwegs?</summary><p>[Gebiet, Frage 9]</p></details>
+    <details><summary>Wie oft reinigen Sie im Vertrag?</summary><p>Sie wählen: jedes Jahr, alle zwei oder alle drei Jahre. Laufzeit: [Antwort Fachbereich].</p></details>
+  </div>
+</div></section>
+
+<!-- 11 Abschluss -->
+<section class="schluss">
+  <img class="knien" src="img/schluss-knien.jpg" alt="Mitarbeiter an einer Müllbox">
+  <div class="ueber"><div class="in">
+    <h2>Saubere Müllstandplätze, ohne dass Sie sich kümmern müssen.</h2>
+    <p>Wir machen klar Schiff.</p>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px"><a class="btn" href="#rechner">Preis berechnen</a><a class="btn ghost" style="background:transparent;color:#fff;border-color:#fff" href="#">040 / … … anrufen</a><a class="btn ghost" style="background:transparent;color:#fff;border-color:#fff" href="#">[E-Mail Vertrieb] schreiben</a></div>
+  </div></div>
+</section>
+<footer><div class="in"><span>ETH Solutions · Hamburg</span><span>Impressum · Datenschutz</span></div></footer>
+<script>
+fetch('https://api.brightsky.dev/current_weather?dwd_station_id=01975').then(function(r){return r.json()}).then(function(d){
+  var t=d&&d.weather&&d.weather.temperature; if(typeof t!=='number') return;
+  document.getElementById('temp-wert').textContent=t.toLocaleString('de-DE',{maximumFractionDigits:1})+' °C';
+  document.getElementById('temp-satz').textContent=t>=5?'über 5 Grad':'noch unter 5 Grad';
+  document.getElementById('temp').hidden=false;
+}).catch(function(){});
+</script>
+<script>/* Zahl neben der Überschrift nur, wenn diese zwei Zeilen hat */
+(function(){function p(){document.querySelectorAll('.zahl').forEach(function(z){z.classList.remove('gestapelt');if(getComputedStyle(z).flexDirection==='column')return;var h=z.querySelector('h2');var lh=parseFloat(getComputedStyle(h).lineHeight);if(h.offsetHeight>lh*2.5)z.classList.add('gestapelt')})}addEventListener('load',p);addEventListener('resize',p);if(document.fonts)document.fonts.ready.then(p)})();</script>
+</body>
+</html>
