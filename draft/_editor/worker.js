@@ -289,55 +289,115 @@ function maskiere(s) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\u00a0/g, '&nbsp;');
 }
 
-// Änderungen auf den Quelltext anwenden. Wirft { konflikt } oder { eingabe }, wenn etwas nicht eindeutig passt.
-function anwenden(html, aenderungen) {
-  if (!/<meta[^>]+charset=["']?utf-8/i.test(html.slice(0, 5000))) throw Object.assign(new Error('Die Seite ist nicht als UTF-8 ausgezeichnet'), { eingabe: true });
+// Gebaute Seiten (Tilman 21.12., ETH-Landingpage aus gemeinsamer Quelle): Die Seite nennt ihre Quelldateien im Kopf,
+//   <meta name="entwurf-quelle" content="quelle/seite.html, quelle/teil-b.html">  (Pfade relativ zur Seite)
+// Dann ändert derselbe Commit die gebaute Datei (sofort live) und die Quelldatei, in der das Element wörtlich steht,
+// damit der nächste Bau denselben Text ergibt. Steht es dort nicht wörtlich oder nicht eindeutig, wird abgelehnt.
+function quellenAus(html, datei) {
+  const kopf = html.slice(0, Math.max(0, html.search(/<body[\s>]/i)) || 20000);
+  const m = /<meta\s[^>]*name=["']entwurf-quelle["'][^>]*>/i.exec(kopf);
+  if (!m) return [];
+  const c = /content=["']([^"']*)["']/i.exec(m[0]);
+  if (!c) return [];
+  const ordner = datei.slice(0, datei.lastIndexOf('/') + 1);
+  const aus = [];
+  for (const teil of c[1].split(',').map((x) => x.trim()).filter(Boolean)) {
+    const d = dateiAusPfad('/' + ordner + teil.replace(/^\.\//, ''));
+    if (!d || d === datei) throw Object.assign(new Error(`Ungültige Quelle im Kopf der Seite: ${teil}`), { eingabe: true });
+    if (!aus.includes(d)) aus.push(d);
+  }
+  if (aus.length > 8) throw Object.assign(new Error('Zu viele Quelldateien'), { eingabe: true });
+  return aus;
+}
+
+const fehler = (text, art = 'konflikt', a = null) => Object.assign(new Error(text), art === 'konflikt' ? { konflikt: a ? { tag: a.tag, text: a.text } : {} } : { eingabe: true });
+
+function kandidaten(html, pfade, a) {
+  const aus = [];
+  for (const e of pfade) {
+    if (e.knoten.tag !== a.tag || e.knoten.roh) continue;
+    const ls = luecken(html, e.knoten);
+    if (fasse(ls.map((l) => l.text).join('')).trim() === a.text) aus.push({ ...e, ls });
+  }
+  return aus;
+}
+
+function ersatzFuer(t, a, kurz, wo) {
+  const liste = [];
+  for (const l of a.luecken) {
+    const q = t.ls[l.i];
+    if (!q) throw fehler(`„${kurz}“: Textstück fehlt${wo}`, 'konflikt', a);
+    if (fasse(q.text) !== l.alt) throw fehler(`„${kurz}“ wurde inzwischen geändert${wo}`, 'konflikt', a);
+    if (q.kommentar || q.teile.length > 1 || q.unbekannt) throw fehler(`„${kurz}“: diese Stelle bitte im Chat ändern (Kommentar oder Sonderzeichen im Quelltext${wo})`, 'eingabe');
+    const kern = l.neu.trim();
+    const vorn = /^[ \t\n\r\f]*/.exec(q.roh)[0];
+    const hinten = q.roh.trim() ? /[ \t\n\r\f]*$/.exec(q.roh)[0] : '';
+    const neuRoh = kern
+      ? (l.neu.startsWith(' ') ? vorn || ' ' : '') + maskiere(kern) + (l.neu.endsWith(' ') ? hinten || ' ' : '')
+      : (l.neu ? vorn || ' ' : '');
+    const start = q.teile.length ? q.teile[0].start : q.pos;
+    const end = q.teile.length ? q.teile[0].end : q.pos;
+    liste.push({ start, end, text: neuRoh });
+  }
+  return liste;
+}
+
+function ersetzeAlle(html, ersatz, name) {
+  ersatz.sort((x, y) => y.start - x.start);
+  for (let k = 1; k < ersatz.length; k++) if (ersatz[k].end > ersatz[k - 1].start) throw fehler('Zwei Änderungen überschneiden sich', 'eingabe');
+  let text = html;
+  for (const e of ersatz) text = text.slice(0, e.start) + e.text + text.slice(e.end);
+  // Kontrolle: Aufbau der Datei unverändert (gleiche Elemente in gleicher Reihenfolge)
+  const vorher = allePfade(lese(html)).map((e) => e.pfad).join('|');
+  const nachher = allePfade(lese(text)).map((e) => e.pfad).join('|');
+  if (vorher !== nachher) throw new Error(`Kontrolle fehlgeschlagen: Aufbau von ${name} hätte sich geändert, nichts gespeichert`);
+  return text;
+}
+
+// Änderungen anwenden. html = ausgelieferte Datei; quellen = { "draft/…/quelle/seite.html": text, … } (leer bei Handseiten).
+// Ergebnis: { "<datei>": neuer Text } für alle geänderten Dateien; der Schlüssel "" steht für die ausgelieferte Datei.
+function anwendenAlle(html, aenderungen, quellen = {}) {
+  if (!/<meta[^>]+charset=["']?utf-8/i.test(html.slice(0, 5000))) throw fehler('Die Seite ist nicht als UTF-8 ausgezeichnet', 'eingabe');
   const pfade = allePfade(lese(html));
+  const qDocs = Object.entries(quellen).map(([d, t]) => ({ datei: d, html: t, pfade: allePfade(lese(t)), ersatz: [] }));
   const ersatz = [];
   const benutzt = new Set();
   for (const a of aenderungen) {
     const kurz = a.text.length > 50 ? a.text.slice(0, 47) + '…' : a.text;
-    const kandidaten = [];
-    for (const e of pfade) {
-      if (e.knoten.tag !== a.tag || e.knoten.roh) continue;
-      const ls = luecken(html, e.knoten);
-      if (fasse(ls.map((l) => l.text).join('')).trim() === a.text) kandidaten.push({ ...e, ls });
-    }
-    let treffer = kandidaten.filter((k) => k.pfad === a.pfad);
-    if (!treffer.length && kandidaten.length === 1) treffer = kandidaten;
-    if (treffer.length !== 1) {
-      throw Object.assign(new Error(kandidaten.length ? `„${kurz}“ steht mehrfach auf der Seite und ist nicht eindeutig` : `„${kurz}“ steht so nicht mehr in der Datei (inzwischen geändert?)`), { konflikt: { tag: a.tag, text: a.text } });
-    }
+    const alle = kandidaten(html, pfade, a);
+    let treffer = alle.filter((k) => k.pfad === a.pfad);
+    if (!treffer.length && alle.length === 1) treffer = alle;
+    if (treffer.length !== 1) throw fehler(alle.length ? `„${kurz}“ steht mehrfach auf der Seite und ist nicht eindeutig` : `„${kurz}“ steht so nicht mehr in der Datei (inzwischen geändert?)`, 'konflikt', a);
     const t = treffer[0];
-    if (benutzt.has(t.knoten.start)) throw Object.assign(new Error(`„${kurz}“ ist zweimal geändert`), { eingabe: true });
+    if (benutzt.has(t.knoten.start)) throw fehler(`„${kurz}“ ist zweimal geändert`, 'eingabe');
     benutzt.add(t.knoten.start);
-    if (bau(t.knoten) !== a.bau) throw Object.assign(new Error(`„${kurz}“: Aufbau weicht ab, bitte Seite neu laden`), { konflikt: { tag: a.tag, text: a.text } });
-    for (const l of a.luecken) {
-      const q = t.ls[l.i];
-      if (!q) throw Object.assign(new Error(`„${kurz}“: Textstück fehlt`), { konflikt: { tag: a.tag, text: a.text } });
-      if (fasse(q.text) !== l.alt) throw Object.assign(new Error(`„${kurz}“ wurde inzwischen geändert`), { konflikt: { tag: a.tag, text: a.text } });
-      if (q.kommentar || q.teile.length > 1 || q.unbekannt) throw Object.assign(new Error(`„${kurz}“: diese Stelle bitte im Chat ändern (Kommentar oder Sonderzeichen im Quelltext)`), { eingabe: true });
-      const kern = l.neu.trim();
-      const vorn = /^[ \t\n\r\f]*/.exec(q.roh)[0];
-      const hinten = q.roh.trim() ? /[ \t\n\r\f]*$/.exec(q.roh)[0] : '';
-      const neuRoh = kern
-        ? (l.neu.startsWith(' ') ? vorn || ' ' : '') + maskiere(kern) + (l.neu.endsWith(' ') ? hinten || ' ' : '')
-        : (l.neu ? vorn || ' ' : '');
-      const start = q.teile.length ? q.teile[0].start : q.pos;
-      const end = q.teile.length ? q.teile[0].end : q.pos;
-      ersatz.push({ start, end, text: neuRoh });
+    if (bau(t.knoten) !== a.bau) throw fehler(`„${kurz}“: Aufbau weicht ab, bitte Seite neu laden`, 'konflikt', a);
+    ersatz.push(...ersatzFuer(t, a, kurz, ''));
+    if (!qDocs.length) continue;
+    // Gleiches Element in den Quellen: Name, Wortlaut und Aufbau gleich. Eindeutig, oder alle in einer Quelle in gleicher Zahl
+    // wie in der gebauten Seite (dann das n-te).
+    const gleiche = alle.filter((k) => bau(k.knoten) === a.bau);
+    const nr = gleiche.indexOf(t);
+    const inQuellen = [];
+    for (const q of qDocs) for (const k of kandidaten(q.html, q.pfade, a)) if (bau(k.knoten) === a.bau) inQuellen.push({ q, k });
+    let ziel = null;
+    if (inQuellen.length === 1) ziel = inQuellen[0];
+    else if (inQuellen.length > 1 && inQuellen.every((x) => x.q === inQuellen[0].q) && inQuellen.length === gleiche.length) ziel = inQuellen[nr];
+    if (!ziel) {
+      throw fehler(inQuellen.length
+        ? `„${kurz}“ steht in den Quelldateien mehrfach und ist nicht eindeutig zuzuordnen, bitte im Chat ändern`
+        : `„${kurz}“ steht so nicht in den Quelldateien (vom Bauprogramm zusammengesetzt?), bitte im Chat ändern`, 'eingabe');
     }
+    const schluessel = ziel.q.datei + '@' + ziel.k.knoten.start;
+    if (benutzt.has(schluessel)) throw fehler(`„${kurz}“ ist in der Quelle zweimal getroffen`, 'eingabe');
+    benutzt.add(schluessel);
+    ziel.q.ersatz.push(...ersatzFuer(ziel.k, a, kurz, ' in ' + ziel.q.datei.split('/').pop()));
   }
-  ersatz.sort((x, y) => y.start - x.start);
-  for (let k = 1; k < ersatz.length; k++) if (ersatz[k].end > ersatz[k - 1].start) throw Object.assign(new Error('Zwei Änderungen überschneiden sich'), { eingabe: true });
-  let text = html;
-  for (const e of ersatz) text = text.slice(0, e.start) + e.text + text.slice(e.end);
-  // Kontrolle: Aufbau der ganzen Seite unverändert (gleiche Elemente in gleicher Reihenfolge)
-  const vorher = allePfade(lese(html)).map((e) => e.pfad).join('|');
-  const nachher = allePfade(lese(text)).map((e) => e.pfad).join('|');
-  if (vorher !== nachher) throw new Error('Kontrolle fehlgeschlagen: Aufbau der Seite hätte sich geändert, nichts gespeichert');
-  return text;
+  const aus = { '': ersetzeAlle(html, ersatz, 'der Seite') };
+  for (const q of qDocs) if (q.ersatz.length) aus[q.datei] = ersetzeAlle(q.html, q.ersatz, q.datei.split('/').pop());
+  return aus;
 }
+function anwenden(html, aenderungen) { return anwendenAlle(html, aenderungen)['']; }
 
 // ---------- GitHub: ein Commit, nur vorwärts ----------
 
@@ -363,25 +423,35 @@ async function speichern(env, { datei, aenderungen, name }, wer) {
     const inhalt = await gh(`/repos/${REPO}/contents/${datei.split('/').map(encodeURIComponent).join('/')}?ref=${basis}`, {}, true);
     if (inhalt.status === 404) throw Object.assign(new Error(`${datei} gibt es im Repo nicht`), { eingabe: true });
     if (inhalt.status !== 200) throw new Error(`Datei nicht lesbar (${inhalt.status})`);
-    const neu = anwenden(inhalt.text, aenderungen);
-    const blob = await gh(`/repos/${REPO}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: neu, encoding: 'utf-8' }) });
-    if (blob.status !== 201) throw new Error(`Blob (${blob.status})`);
-    const tree = await gh(`/repos/${REPO}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: commit.daten.tree.sha, tree: [{ path: datei, mode: '100644', type: 'blob', sha: blob.daten.sha }] }) });
+    const quellen = {};
+    for (const q of quellenAus(inhalt.text, datei)) {
+      const r = await gh(`/repos/${REPO}/contents/${q.split('/').map(encodeURIComponent).join('/')}?ref=${basis}`, {}, true);
+      if (r.status !== 200) throw Object.assign(new Error(`Quelldatei ${q} nicht lesbar (${r.status})`), { eingabe: true });
+      quellen[q] = r.text;
+    }
+    const ergebnis = anwendenAlle(inhalt.text, aenderungen, quellen);
+    const baum = [];
+    for (const [d, text] of Object.entries(ergebnis)) {
+      const blob = await gh(`/repos/${REPO}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: text, encoding: 'utf-8' }) });
+      if (blob.status !== 201) throw new Error(`Blob (${blob.status})`);
+      baum.push({ path: d || datei, mode: '100644', type: 'blob', sha: blob.daten.sha });
+    }
+    const tree = await gh(`/repos/${REPO}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: commit.daten.tree.sha, tree: baum }) });
     if (tree.status !== 201) throw new Error(`Tree (${tree.status})`);
-    const neuCommit = await gh(`/repos/${REPO}/git/commits`, { method: 'POST', body: JSON.stringify({ message: commitText(datei, aenderungen, wer, name), tree: tree.daten.sha, parents: [basis] }) });
+    const neuCommit = await gh(`/repos/${REPO}/git/commits`, { method: 'POST', body: JSON.stringify({ message: commitText(datei, aenderungen, wer, name, baum.map((b) => b.path)), tree: tree.daten.sha, parents: [basis] }) });
     if (neuCommit.status !== 201) throw new Error(`Commit (${neuCommit.status})`);
     const vor = await gh(`/repos/${REPO}/git/refs/heads/${ZWEIG}`, { method: 'PATCH', body: JSON.stringify({ sha: neuCommit.daten.sha, force: false }) });
-    if (vor.status === 200) return { commit: neuCommit.daten.sha, zeit: (neuCommit.daten.committer || {}).date || new Date().toISOString(), geaendert: aenderungen.length, datei };
+    if (vor.status === 200) return { commit: neuCommit.daten.sha, zeit: (neuCommit.daten.committer || {}).date || new Date().toISOString(), geaendert: aenderungen.length, datei, dateien: baum.map((b) => b.path) };
     if (vor.status !== 422) throw new Error(`Zweig nicht aktualisiert (${vor.status})`);
     // 422: inzwischen kam ein anderer Commit; einmal auf dem neuen Stand wiederholen (prüft den Wortlaut erneut)
   }
   throw new Error('Das Repo hat sich zweimal hintereinander geändert, bitte noch einmal speichern');
 }
 
-function commitText(datei, aenderungen, wer, name) {
+function commitText(datei, aenderungen, wer, name, dateien = [datei]) {
   const kurz = (s) => (s.length > 60 ? s.slice(0, 57) + '…' : s);
   const zeilen = [];
   for (const a of aenderungen) for (const l of a.luecken) zeilen.push(`- ${a.tag}: „${kurz(l.alt.trim())}“ → „${kurz(l.neu.trim())}“`);
   const seite = datei.replace(/^draft\//, '');
-  return `Entwurf auf der Seite geändert: ${seite} (${zeilen.length})\n\n${zeilen.join('\n')}\n\nGeändert-über: Entwurfs-Editor (?bearbeiten=1)\nGeändert-von: ${wer.rolle}${name ? ' · ' + name : ''}`;
+  return `Entwurf auf der Seite geändert: ${seite} (${zeilen.length})\n\n${zeilen.join('\n')}\n\n${dateien.length > 1 ? 'Dateien: ' + dateien.join(', ') + '\n' : ''}Geändert-über: Entwurfs-Editor (?bearbeiten=1)\nGeändert-von: ${wer.rolle}${name ? ' · ' + name : ''}`;
 }
