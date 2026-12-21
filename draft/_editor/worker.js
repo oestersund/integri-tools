@@ -1,0 +1,387 @@
+// Entwurfs-Editor (Worker „entwurf-editor“): schreibt Wortlaut-Änderungen aus tools.integri.de/draft/…?bearbeiten=1
+// als EINEN Commit direkt in die HTML-Datei im Repo oestersund/integri-tools (Zweig main). GitHub Pages baut neu.
+// Gegenstück im Browser: draft/_editor/editor.js. Anleitung: draft/_editor/README.md.
+//
+// Wege:
+//   GET  /wer        Kopf X-Schluessel → { rolle, ordner }         (prüft nur den Schlüssel)
+//   POST /speichern  Kopf X-Schluessel, JSON { datei, aenderungen: [...], name? } → { commit, zeit, geaendert }
+//
+// Eine Änderung beschreibt genau ein Element der Seite:
+//   { tag, pfad, text, bau, luecken: [{ i, alt, neu }] }
+//   tag    Elementname (p, h2, li, a, …)
+//   pfad   Elementpfad im Quelltext, z. B. "html:0/body:0/section:3/div:0/h2:0" (n-tes Element gleichen Namens)
+//   text   ganzer Wortlaut des Elements vorher (Leerraum zusammengefasst)
+//   bau    Aufbau des Elements (verschachtelte Elementnamen), muss gleich bleiben: nur Wortlaut, kein Markup
+//   luecken  Textstücke zwischen den Tags (Reihenfolge wie im Quelltext); i = Nummer, alt/neu = Wortlaut
+// Gefunden wird das Element über Name + Wortlaut; der Pfad entscheidet zwischen gleichlautenden. Passt der Wortlaut
+// nicht mehr (jemand hat die Datei inzwischen geändert) oder ist er nicht eindeutig, lehnt der Worker ab (409).
+//
+// Zugang (Stufe 1): Secret SCHLUESSEL_INHABER (Tilman). Stufe 2 (vorbereitet, nicht gebaut): Secret KUNDEN_SCHLUESSEL
+//   = JSON [{ "hash": "<sha256 hex des Schlüssels>", "ordner": "draft/<kunde>/<entwurf>/", "name": "…" }].
+//   Ein Kundenschlüssel darf nur in seinem Ordner und speichert nicht ins Repo, sondern als Vorschlag (gleiches Format
+//   wie oben, dazu basis-Commit), den Tilman übernimmt oder ablehnt. Dafür fehlt noch: KV-Bindung VORSCHLAEGE,
+//   Wege /vorschlaege und /uebernehmen. anwenden() bleibt dieselbe Funktion.
+// Secret GITHUB_TOKEN: fein granulierter Token nur für oestersund/integri-tools, Contents: Read and write.
+
+const REPO = 'oestersund/integri-tools';
+const ZWEIG = 'main';
+const HERKUNFT = ['https://tools.integri.de'];
+const MAX_ELEMENTE = 80;
+const MAX_LAENGE = 3000;
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const origin = request.headers.get('Origin') || '';
+    const cors = HERKUNFT.includes(origin)
+      ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Content-Type, X-Schluessel', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '600', Vary: 'Origin' }
+      : {};
+    const antwort = (daten, status = 200) => new Response(JSON.stringify(daten), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cors } });
+
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (url.pathname === '/') return new Response('Entwurfs-Editor für tools.integri.de/draft/', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+
+    const wer = await werIstDas(request, env);
+    if (url.pathname === '/wer' && request.method === 'GET') {
+      if (!wer) return antwort({ fehler: 'Schlüssel ungültig' }, 401);
+      return antwort({ rolle: wer.rolle, ordner: wer.ordner || null, bereit: Boolean(env.GITHUB_TOKEN) });
+    }
+    if (url.pathname === '/speichern' && request.method === 'POST') {
+      if (origin && !HERKUNFT.includes(origin)) return antwort({ fehler: 'Fremde Herkunft' }, 403);
+      if (!wer) return antwort({ fehler: 'Schlüssel ungültig' }, 401);
+      if (!(request.headers.get('Content-Type') || '').includes('application/json')) return antwort({ fehler: 'JSON erwartet' }, 415);
+      if (Number(request.headers.get('Content-Length') || 0) > 300000) return antwort({ fehler: 'Zu groß' }, 413);
+      let eingabe;
+      try { eingabe = await request.json(); } catch { return antwort({ fehler: 'Ungültiges JSON' }, 400); }
+      const geprueft = pruefeEingabe(eingabe);
+      if (geprueft.fehler) return antwort({ fehler: geprueft.fehler }, 400);
+      if (wer.ordner && !geprueft.datei.startsWith(wer.ordner)) return antwort({ fehler: 'Diese Seite gehört nicht zu Ihrem Entwurf' }, 403);
+      if (wer.rolle !== 'inhaber') return antwort({ fehler: 'Vorschläge sind noch nicht eingerichtet (Stufe 2)' }, 501);
+      if (!env.GITHUB_TOKEN) return antwort({ fehler: 'Speichern ist noch nicht eingerichtet (GITHUB_TOKEN fehlt)' }, 503);
+      try {
+        return antwort(await speichern(env, geprueft, wer));
+      } catch (e) {
+        if (e.konflikt) return antwort({ fehler: e.message, konflikt: e.konflikt }, 409);
+        if (e.eingabe) return antwort({ fehler: e.message }, 400);
+        console.log('speichern', e.message);
+        return antwort({ fehler: 'Speichern fehlgeschlagen: ' + e.message }, 502);
+      }
+    }
+    return antwort({ fehler: 'Nicht gefunden' }, 404);
+  },
+};
+
+// ---------- Zugang ----------
+
+async function sha256(text) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+function gleich(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+async function werIstDas(request, env) {
+  const s = (request.headers.get('X-Schluessel') || '').trim();
+  if (s.length < 20 || s.length > 200) return null;
+  const h = await sha256(s);
+  if (env.SCHLUESSEL_INHABER && gleich(h, await sha256(env.SCHLUESSEL_INHABER.trim()))) return { rolle: 'inhaber' };
+  if (env.KUNDEN_SCHLUESSEL) {
+    try {
+      for (const k of JSON.parse(env.KUNDEN_SCHLUESSEL)) {
+        if (k && typeof k.hash === 'string' && typeof k.ordner === 'string' && gleich(h, k.hash.toLowerCase())) {
+          return { rolle: 'kunde', ordner: k.ordner, name: k.name || '' };
+        }
+      }
+    } catch { /* ungültige Liste: kein Kundenzugang */ }
+  }
+  return null;
+}
+
+// ---------- Eingabe ----------
+
+function dateiAusPfad(p) {
+  let d = String(p || '');
+  try { d = decodeURIComponent(d); } catch { return null; }
+  d = d.replace(/^\/+/, '');
+  if (d.endsWith('/')) d += 'index.html';
+  else if (!/\.[a-z0-9]+$/i.test(d.split('/').pop())) d += '.html';
+  if (!/^draft\/[A-Za-z0-9_][A-Za-z0-9_.-]*(\/[A-Za-z0-9_][A-Za-z0-9_.-]*)*\.html$/.test(d)) return null;
+  if (d.includes('..') || d.startsWith('draft/_editor/')) return null;
+  return d;
+}
+
+function bereinige(s) {
+  // Steuerzeichen raus, Leerraum zusammenfassen (Zeilenumbrüche gibt es im Wortlaut nicht, Markup wird beim Schreiben maskiert)
+  return String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200D\u2028\u2029\uFEFF]/g, '').replace(/[ \t\n\r\f]+/g, ' ');
+}
+
+function pruefeEingabe(e) {
+  if (!e || typeof e !== 'object') return { fehler: 'Ungültige Eingabe' };
+  const datei = dateiAusPfad(e.datei);
+  if (!datei) return { fehler: 'Ungültige Datei' };
+  const liste = e.aenderungen;
+  if (!Array.isArray(liste) || !liste.length) return { fehler: 'Keine Änderungen' };
+  if (liste.length > MAX_ELEMENTE) return { fehler: `Höchstens ${MAX_ELEMENTE} Stellen auf einmal` };
+  const aenderungen = [];
+  for (const a of liste) {
+    if (!a || typeof a.tag !== 'string' || !/^[a-z][a-z0-9]{0,15}$/.test(a.tag)) return { fehler: 'Ungültiges Element' };
+    if (typeof a.pfad !== 'string' || a.pfad.length > 600 || !/^[a-z0-9]+:\d+(\/[a-z0-9]+:\d+)*$/.test(a.pfad)) return { fehler: 'Ungültiger Pfad' };
+    if (typeof a.text !== 'string' || a.text.length > MAX_LAENGE * 4) return { fehler: 'Ungültiger Text' };
+    if (typeof a.bau !== 'string' || a.bau.length > 2000) return { fehler: 'Ungültiger Aufbau' };
+    if (!Array.isArray(a.luecken) || !a.luecken.length || a.luecken.length > 200) return { fehler: 'Ungültige Textstücke' };
+    const luecken = [];
+    for (const l of a.luecken) {
+      if (!l || !Number.isInteger(l.i) || l.i < 0 || l.i > 500 || typeof l.alt !== 'string' || typeof l.neu !== 'string') return { fehler: 'Ungültiges Textstück' };
+      const neu = bereinige(l.neu);
+      if (neu.length > MAX_LAENGE) return { fehler: 'Text zu lang' };
+      if (bereinige(l.alt) !== neu) luecken.push({ i: l.i, alt: bereinige(l.alt), neu });
+    }
+    if (luecken.length) aenderungen.push({ tag: a.tag, pfad: a.pfad, text: bereinige(a.text).trim(), bau: a.bau, luecken });
+  }
+  if (!aenderungen.length) return { fehler: 'Nichts geändert' };
+  const name = typeof e.name === 'string' ? bereinige(e.name).trim().slice(0, 60) : '';
+  return { datei, aenderungen, name };
+}
+
+// ---------- HTML lesen (klein, genügt für die handgeschriebenen Entwürfe) ----------
+
+const LEER = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
+const ROH = new Set(['script', 'style', 'textarea', 'title']);
+const SCHLIESST_P = new Set(['address', 'article', 'aside', 'blockquote', 'details', 'div', 'dl', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'main', 'menu', 'nav', 'ol', 'p', 'pre', 'section', 'table', 'ul']);
+const GESCHWISTER = { li: ['li'], dt: ['dt', 'dd'], dd: ['dt', 'dd'], tr: ['tr'], td: ['td', 'th'], th: ['td', 'th'], option: ['option'] };
+
+function lese(html) {
+  const wurzel = { tag: '#wurzel', kinder: [], innerStart: 0, innerEnd: html.length };
+  const stapel = [wurzel];
+  const oben = () => stapel[stapel.length - 1];
+  const schliesse = (bis, pos) => { while (stapel.length > 1) { const k = stapel.pop(); k.innerEnd = k.innerEnd ?? pos; k.end = k.end ?? pos; if (k === bis) break; } };
+  // benachbarte Textstücke (etwa um ein loses „<“) zu einem zusammenfassen
+  const textDazu = (a, b) => { const k = oben().kinder; const l = k[k.length - 1]; if (l && l.text && l.end === a) l.end = b; else k.push({ text: true, start: a, end: b }); };
+  let i = 0;
+  const n = html.length;
+  while (i < n) {
+    const lt = html.indexOf('<', i);
+    const textEnde = lt < 0 ? n : lt;
+    if (textEnde > i) { textDazu(i, textEnde); i = textEnde; continue; }
+    if (html.startsWith('<!--', i)) {
+      const e = html.indexOf('-->', i + 4);
+      const ende = e < 0 ? n : e + 3;
+      oben().kinder.push({ kommentar: true, start: i, end: ende }); i = ende; continue;
+    }
+    const c = html[i + 1] || '';
+    if (c === '!' || c === '?') { const e = html.indexOf('>', i); i = e < 0 ? n : e + 1; continue; }
+    if (c === '/') {
+      const m = /^<\/([A-Za-z][A-Za-z0-9-]*)[^>]*>/.exec(html.slice(i, i + 100));
+      if (!m) { textDazu(i, i + 1); i += 1; continue; }
+      const tag = m[1].toLowerCase();
+      let k = stapel.length - 1;
+      while (k > 0 && stapel[k].tag !== tag) k--;
+      if (k > 0) {
+        const ziel = stapel[k];
+        while (stapel.length - 1 > k) { const x = stapel.pop(); x.innerEnd = i; x.end = i; }
+        stapel.pop(); ziel.innerEnd = i; ziel.end = i + m[0].length;
+      }
+      i += m[0].length; continue;
+    }
+    if (!/[A-Za-z]/.test(c)) { textDazu(i, i + 1); i += 1; continue; }
+    // Starttag: Name, dann bis zum ">" außerhalb von Anführungszeichen
+    let j = i + 1;
+    while (j < n && /[A-Za-z0-9-]/.test(html[j])) j++;
+    const tag = html.slice(i + 1, j).toLowerCase();
+    let q = '';
+    while (j < n) {
+      const ch = html[j];
+      if (q) { if (ch === q) q = ''; j++; continue; }
+      if (ch === '"' || ch === "'") { q = ch; j++; continue; }
+      if (ch === '>') break;
+      j++;
+    }
+    const selbst = html[j - 1] === '/';
+    const ende = Math.min(j + 1, n);
+    const geschwister = GESCHWISTER[tag];
+    if (geschwister && geschwister.includes(oben().tag)) schliesse(oben(), i);
+    if (SCHLIESST_P.has(tag) && oben().tag === 'p') schliesse(oben(), i);
+    const knoten = { tag, start: i, innerStart: ende, kinder: [], attr: html.slice(i + 1 + tag.length, j) };
+    oben().kinder.push(knoten);
+    if (LEER.has(tag) || selbst) { knoten.innerEnd = ende; knoten.end = ende; i = ende; continue; }
+    if (ROH.has(tag)) {
+      const rest = html.slice(ende).search(new RegExp('</' + tag + '\\s*>', 'i'));
+      const innerEnd = rest < 0 ? n : ende + rest;
+      knoten.innerEnd = innerEnd;
+      const zu = rest < 0 ? n : html.indexOf('>', innerEnd) + 1;
+      knoten.end = zu; knoten.roh = true; i = zu; continue;
+    }
+    stapel.push(knoten);
+    i = ende;
+  }
+  schliesse(wurzel, n);
+  return wurzel;
+}
+
+// Elementkinder; tbody ist durchsichtig (der Browser ergänzt es, der Quelltext oft nicht)
+function elementKinder(k) {
+  const aus = [];
+  for (const c of k.kinder || []) {
+    if (!c.tag) continue;
+    if (c.tag === 'tbody') aus.push(...elementKinder(c)); else aus.push(c);
+  }
+  return aus;
+}
+
+function allePfade(wurzel) {
+  const liste = [];
+  const geh = (k, pfad) => {
+    const zaehler = {};
+    for (const c of elementKinder(k)) {
+      const nr = zaehler[c.tag] = (zaehler[c.tag] ?? -1) + 1;
+      const p = (pfad ? pfad + '/' : '') + c.tag + ':' + nr;
+      liste.push({ knoten: c, pfad: p });
+      if (!c.roh) geh(c, p);
+    }
+  };
+  geh(wurzel, '');
+  return liste;
+}
+
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', shy: '\u00ad', ndash: '–', mdash: '—', hellip: '…', laquo: '«', raquo: '»', bdquo: '„', ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’', sbquo: '‚', euro: '€', copy: '©', reg: '®', trade: '™', auml: 'ä', ouml: 'ö', uuml: 'ü', Auml: 'Ä', Ouml: 'Ö', Uuml: 'Ü', szlig: 'ß', middot: '·', bull: '•', times: '×', deg: '°', eacute: 'é', egrave: 'è', agrave: 'à', aacute: 'á', ccedil: 'ç', rarr: '→', larr: '←', harr: '↔', uarr: '↑', darr: '↓', check: '✓', thinsp: '\u2009', ensp: '\u2002', emsp: '\u2003', zwnj: '\u200c', zwj: '\u200d', sect: '§', para: '¶', plusmn: '±', frac12: '½', frac14: '¼', frac34: '¾', sup2: '²', sup3: '³', micro: 'µ', larrow: '←', minus: '−', prime: '′', Prime: '″', star: '☆', hearts: '♥' };
+function dekodiere(s) {
+  let unbekannt = false;
+  const t = s.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (m, e) => {
+    if (e[0] === '#') { const cp = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); try { return String.fromCodePoint(cp); } catch { unbekannt = true; return m; } }
+    if (e in ENT) return ENT[e];
+    unbekannt = true; return m;
+  });
+  return { text: t.replace(/\r\n?/g, '\n'), unbekannt };
+}
+const fasse = (s) => s.replace(/[ \t\n\r\f]+/g, ' ');
+
+// Textstücke zwischen den Tags, in Quelltext-Reihenfolge (wie gaps() in editor.js)
+function luecken(html, el) {
+  const aus = [];
+  let cur = { pos: el.innerStart, teile: [], kommentar: false };
+  const geh = (k) => {
+    for (const c of k.kinder) {
+      if (c.text) cur.teile.push(c);
+      else if (c.kommentar) cur.kommentar = true;
+      else if (c.tag) {
+        aus.push(cur);
+        if (!LEER.has(c.tag) && !c.roh) { cur = { pos: c.innerStart, teile: [], kommentar: false }; geh(c); aus.push(cur); }
+        cur = { pos: c.end, teile: [], kommentar: false };
+      }
+    }
+  };
+  geh(el);
+  aus.push(cur);
+  for (const l of aus) {
+    const roh = l.teile.map((t) => html.slice(t.start, t.end)).join('');
+    const d = dekodiere(roh);
+    l.roh = roh; l.text = d.text; l.unbekannt = d.unbekannt;
+  }
+  return aus;
+}
+function bau(el) {
+  return elementKinder(el).map((c) => c.tag + (LEER.has(c.tag) || c.roh ? '' : '(' + bau(c) + ')')).join(',');
+}
+function maskiere(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\u00a0/g, '&nbsp;');
+}
+
+// Änderungen auf den Quelltext anwenden. Wirft { konflikt } oder { eingabe }, wenn etwas nicht eindeutig passt.
+function anwenden(html, aenderungen) {
+  if (!/<meta[^>]+charset=["']?utf-8/i.test(html.slice(0, 5000))) throw Object.assign(new Error('Die Seite ist nicht als UTF-8 ausgezeichnet'), { eingabe: true });
+  const pfade = allePfade(lese(html));
+  const ersatz = [];
+  const benutzt = new Set();
+  for (const a of aenderungen) {
+    const kurz = a.text.length > 50 ? a.text.slice(0, 47) + '…' : a.text;
+    const kandidaten = [];
+    for (const e of pfade) {
+      if (e.knoten.tag !== a.tag || e.knoten.roh) continue;
+      const ls = luecken(html, e.knoten);
+      if (fasse(ls.map((l) => l.text).join('')).trim() === a.text) kandidaten.push({ ...e, ls });
+    }
+    let treffer = kandidaten.filter((k) => k.pfad === a.pfad);
+    if (!treffer.length && kandidaten.length === 1) treffer = kandidaten;
+    if (treffer.length !== 1) {
+      throw Object.assign(new Error(kandidaten.length ? `„${kurz}“ steht mehrfach auf der Seite und ist nicht eindeutig` : `„${kurz}“ steht so nicht mehr in der Datei (inzwischen geändert?)`), { konflikt: { tag: a.tag, text: a.text } });
+    }
+    const t = treffer[0];
+    if (benutzt.has(t.knoten.start)) throw Object.assign(new Error(`„${kurz}“ ist zweimal geändert`), { eingabe: true });
+    benutzt.add(t.knoten.start);
+    if (bau(t.knoten) !== a.bau) throw Object.assign(new Error(`„${kurz}“: Aufbau weicht ab, bitte Seite neu laden`), { konflikt: { tag: a.tag, text: a.text } });
+    for (const l of a.luecken) {
+      const q = t.ls[l.i];
+      if (!q) throw Object.assign(new Error(`„${kurz}“: Textstück fehlt`), { konflikt: { tag: a.tag, text: a.text } });
+      if (fasse(q.text) !== l.alt) throw Object.assign(new Error(`„${kurz}“ wurde inzwischen geändert`), { konflikt: { tag: a.tag, text: a.text } });
+      if (q.kommentar || q.teile.length > 1 || q.unbekannt) throw Object.assign(new Error(`„${kurz}“: diese Stelle bitte im Chat ändern (Kommentar oder Sonderzeichen im Quelltext)`), { eingabe: true });
+      const kern = l.neu.trim();
+      const vorn = /^[ \t\n\r\f]*/.exec(q.roh)[0];
+      const hinten = q.roh.trim() ? /[ \t\n\r\f]*$/.exec(q.roh)[0] : '';
+      const neuRoh = kern
+        ? (l.neu.startsWith(' ') ? vorn || ' ' : '') + maskiere(kern) + (l.neu.endsWith(' ') ? hinten || ' ' : '')
+        : (l.neu ? vorn || ' ' : '');
+      const start = q.teile.length ? q.teile[0].start : q.pos;
+      const end = q.teile.length ? q.teile[0].end : q.pos;
+      ersatz.push({ start, end, text: neuRoh });
+    }
+  }
+  ersatz.sort((x, y) => y.start - x.start);
+  for (let k = 1; k < ersatz.length; k++) if (ersatz[k].end > ersatz[k - 1].start) throw Object.assign(new Error('Zwei Änderungen überschneiden sich'), { eingabe: true });
+  let text = html;
+  for (const e of ersatz) text = text.slice(0, e.start) + e.text + text.slice(e.end);
+  // Kontrolle: Aufbau der ganzen Seite unverändert (gleiche Elemente in gleicher Reihenfolge)
+  const vorher = allePfade(lese(html)).map((e) => e.pfad).join('|');
+  const nachher = allePfade(lese(text)).map((e) => e.pfad).join('|');
+  if (vorher !== nachher) throw new Error('Kontrolle fehlgeschlagen: Aufbau der Seite hätte sich geändert, nichts gespeichert');
+  return text;
+}
+
+// ---------- GitHub: ein Commit, nur vorwärts ----------
+
+async function speichern(env, { datei, aenderungen, name }, wer) {
+  const api = env.GITHUB_API || 'https://api.github.com';
+  const gh = async (pfad, opt = {}, roh = false) => {
+    const r = await fetch(api + pfad, {
+      ...opt,
+      headers: {
+        Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: roh ? 'application/vnd.github.raw' : 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'integri-entwurf-editor', 'Content-Type': 'application/json',
+      },
+    });
+    if (roh) return { status: r.status, text: r.status === 200 ? await r.text() : '' };
+    return { status: r.status, daten: await r.json().catch(() => ({})) };
+  };
+  for (let versuch = 0; versuch < 2; versuch++) {
+    const ref = await gh(`/repos/${REPO}/git/ref/heads/${ZWEIG}`);
+    if (ref.status !== 200) throw new Error(`Zweig nicht lesbar (${ref.status})`);
+    const basis = ref.daten.object.sha;
+    const commit = await gh(`/repos/${REPO}/git/commits/${basis}`);
+    if (commit.status !== 200) throw new Error(`Commit nicht lesbar (${commit.status})`);
+    const inhalt = await gh(`/repos/${REPO}/contents/${datei.split('/').map(encodeURIComponent).join('/')}?ref=${basis}`, {}, true);
+    if (inhalt.status === 404) throw Object.assign(new Error(`${datei} gibt es im Repo nicht`), { eingabe: true });
+    if (inhalt.status !== 200) throw new Error(`Datei nicht lesbar (${inhalt.status})`);
+    const neu = anwenden(inhalt.text, aenderungen);
+    const blob = await gh(`/repos/${REPO}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: neu, encoding: 'utf-8' }) });
+    if (blob.status !== 201) throw new Error(`Blob (${blob.status})`);
+    const tree = await gh(`/repos/${REPO}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: commit.daten.tree.sha, tree: [{ path: datei, mode: '100644', type: 'blob', sha: blob.daten.sha }] }) });
+    if (tree.status !== 201) throw new Error(`Tree (${tree.status})`);
+    const neuCommit = await gh(`/repos/${REPO}/git/commits`, { method: 'POST', body: JSON.stringify({ message: commitText(datei, aenderungen, wer, name), tree: tree.daten.sha, parents: [basis] }) });
+    if (neuCommit.status !== 201) throw new Error(`Commit (${neuCommit.status})`);
+    const vor = await gh(`/repos/${REPO}/git/refs/heads/${ZWEIG}`, { method: 'PATCH', body: JSON.stringify({ sha: neuCommit.daten.sha, force: false }) });
+    if (vor.status === 200) return { commit: neuCommit.daten.sha, zeit: (neuCommit.daten.committer || {}).date || new Date().toISOString(), geaendert: aenderungen.length, datei };
+    if (vor.status !== 422) throw new Error(`Zweig nicht aktualisiert (${vor.status})`);
+    // 422: inzwischen kam ein anderer Commit; einmal auf dem neuen Stand wiederholen (prüft den Wortlaut erneut)
+  }
+  throw new Error('Das Repo hat sich zweimal hintereinander geändert, bitte noch einmal speichern');
+}
+
+function commitText(datei, aenderungen, wer, name) {
+  const kurz = (s) => (s.length > 60 ? s.slice(0, 57) + '…' : s);
+  const zeilen = [];
+  for (const a of aenderungen) for (const l of a.luecken) zeilen.push(`- ${a.tag}: „${kurz(l.alt.trim())}“ → „${kurz(l.neu.trim())}“`);
+  const seite = datei.replace(/^draft\//, '');
+  return `Entwurf auf der Seite geändert: ${seite} (${zeilen.length})\n\n${zeilen.join('\n')}\n\nGeändert-über: Entwurfs-Editor (?bearbeiten=1)\nGeändert-von: ${wer.rolle}${name ? ' · ' + name : ''}`;
+}
