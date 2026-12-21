@@ -388,7 +388,8 @@ function ersetzeAlle(html, ersatz, name) {
 
 // Änderungen anwenden. html = ausgelieferte Datei; quellen = { "draft/…/quelle/seite.html": text, … } (leer bei Handseiten).
 // Ergebnis: { "<datei>": neuer Text } für alle geänderten Dateien; der Schlüssel "" steht für die ausgelieferte Datei.
-function anwendenAlle(html, aenderungen, quellen = {}) {
+function anwendenAlle(html, aenderungen, quellen = {}) { return anwendenMit(html, aenderungen, quellen).dateien; }
+function anwendenMit(html, aenderungen, quellen = {}) {
   if (!/<meta[^>]+charset=["']?utf-8/i.test(html.slice(0, 5000))) throw fehler('Die Seite ist nicht als UTF-8 ausgezeichnet', 'eingabe');
   const pfade = allePfade(lese(html));
   const qDocs = Object.entries(quellen).map(([d, t]) => { const wurzel = lese(t); const doc = { datei: d, html: t, wurzel, pfade: allePfade(wurzel), ersatz: [] }; doc.texte = textknoten(doc); return doc; });
@@ -431,8 +432,43 @@ function anwendenAlle(html, aenderungen, quellen = {}) {
     }
   }
   const aus = { '': ersetzeAlle(html, ersatz, 'der Seite') };
-  for (const q of qDocs) if (q.ersatz.length) aus[q.datei] = ersetzeAlle(q.html, q.ersatz, q.datei.split('/').pop());
-  return aus;
+  const quellErsatz = {};
+  for (const q of qDocs) if (q.ersatz.length) {
+    quellErsatz[q.datei] = q.ersatz.map((e) => ({ ...e }));
+    aus[q.datei] = ersetzeAlle(q.html, q.ersatz, q.datei.split('/').pop());
+  }
+  return { dateien: aus, quellErsatz };
+}
+
+// Geschwisterseiten (Tilman 21.12.: „Wenn wir auf Version A was ändern, dass es in Version B auch geändert wird, wenn es in dem
+// unteren Bereich ist, der identisch sein soll.“): Ändert eine Änderung eine Quelldatei, die auch eine andere gebaute Seite im
+// selben Ordner im Kopf nennt, wird diese Seite im selben Commit mitgeändert. Das Bauprogramm setzt {{platzhalter}} ein; die
+// Stücke der Quelle zwischen den Platzhaltern stehen also wörtlich und in derselben Reihenfolge in der gebauten Seite. Jede
+// Ersetzung in der Quelle wird über ihr Stück in die Geschwisterseite übertragen. Das Stück muss dort genau einmal vorkommen.
+function mitziehen(qAlt, qErsatz, seite, name) {
+  const stuecke = [];
+  const re = /\{\{\w+\}\}/g;
+  let vor = 0, m;
+  while ((m = re.exec(qAlt))) { stuecke.push({ start: vor, end: m.index }); vor = m.index + m[0].length; }
+  stuecke.push({ start: vor, end: qAlt.length });
+  // Reihenfolge prüfen: alle Stücke der Reihe nach in der Seite, erstes am Anfang, letztes am Ende
+  let pos = 0;
+  for (const [k, st] of stuecke.entries()) {
+    const text = qAlt.slice(st.start, st.end);
+    const wo = text ? seite.indexOf(text, pos) : pos;
+    if (wo < 0 || (k === 0 && wo !== 0)) throw fehler(`${name} passt nicht mehr zur Quelle (neu bauen?), nichts gespeichert`, 'eingabe');
+    st.in = wo; pos = wo + text.length;
+  }
+  if (pos !== seite.length && qAlt.slice(stuecke.at(-1).start)) throw fehler(`${name} passt nicht mehr zur Quelle (neu bauen?), nichts gespeichert`, 'eingabe');
+  const ersatz = [];
+  for (const e of qErsatz) {
+    const st = stuecke.find((x) => e.start >= x.start && e.end <= x.end);
+    if (!st) throw fehler(`Eine Änderung berührt einen Platzhalter der Quelle; ${name} bitte neu bauen`, 'eingabe');
+    const text = qAlt.slice(st.start, st.end);
+    if (seite.indexOf(text) !== st.in || seite.indexOf(text, st.in + 1) >= 0) throw fehler(`Die Stelle ist in ${name} nicht eindeutig zu finden; bitte neu bauen`, 'eingabe');
+    ersatz.push({ start: st.in + e.start - st.start, end: st.in + e.end - st.start, text: e.text });
+  }
+  return ersetzeAlle(seite, ersatz, name);
 }
 function anwenden(html, aenderungen) { return anwendenAlle(html, aenderungen)['']; }
 
@@ -466,7 +502,23 @@ async function speichern(env, { datei, aenderungen, name }, wer) {
       if (r.status !== 200) throw Object.assign(new Error(`Quelldatei ${q} nicht lesbar (${r.status})`), { eingabe: true });
       quellen[q] = r.text;
     }
-    const ergebnis = anwendenAlle(inhalt.text, aenderungen, quellen);
+    const { dateien: ergebnis, quellErsatz } = anwendenMit(inhalt.text, aenderungen, quellen);
+    // Geschwisterseiten im selben Ordner, die eine geänderte Quelle nennen, mitändern
+    if (Object.keys(quellErsatz).length) {
+      const ordner = datei.slice(0, datei.lastIndexOf('/'));
+      const liste = await gh(`/repos/${REPO}/contents/${ordner.split('/').map(encodeURIComponent).join('/')}?ref=${basis}`);
+      if (liste.status !== 200 || !Array.isArray(liste.daten)) throw new Error(`Ordner nicht lesbar (${liste.status})`);
+      const seiten = liste.daten.filter((f) => f.type === 'file' && /\.html$/i.test(f.name) && f.path !== datei).slice(0, 20);
+      for (const f of seiten) {
+        const r = await gh(`/repos/${REPO}/contents/${f.path.split('/').map(encodeURIComponent).join('/')}?ref=${basis}`, {}, true);
+        if (r.status !== 200) throw new Error(`${f.path} nicht lesbar (${r.status})`);
+        let nennt = [];
+        try { nennt = quellenAus(r.text, f.path); } catch { continue; } // fremde Seite mit kaputtem Kopf: nicht anfassen
+        let text = r.text;
+        for (const [q, ersatz] of Object.entries(quellErsatz)) if (nennt.includes(q)) text = mitziehen(quellen[q], ersatz, text, f.name);
+        if (text !== r.text) ergebnis[f.path] = text;
+      }
+    }
     const baum = [];
     for (const [d, text] of Object.entries(ergebnis)) {
       const blob = await gh(`/repos/${REPO}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: text, encoding: 'utf-8' }) });

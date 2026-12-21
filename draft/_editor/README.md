@@ -38,6 +38,12 @@ Teildatei), sucht der Worker jedes geänderte Textstück einzeln und ersetzt es 
 So ergibt der nächste Bau denselben Text (geprüft am 21.12. an der ETH-Landingpage: Neubau byte-gleich). Steht ein Text in mehreren Quellen oder setzt ihn das
 Bauprogramm erst zusammen, lehnt der Worker ab, und die Stelle geht über den Chat.
 
+**Gemeinsame Quelle, mehrere Seiten** (seit 21.12.2026, Wunsch Tilman): Ändert eine Änderung eine Quelldatei, die auch eine andere
+Seite im selben Ordner im Kopf nennt (bei ETH: `quelle/seite.html` in Variante A und B), ändert der Worker diese Seite im selben Commit mit.
+Texte aus einer Teildatei (`teil-a.html`, `teil-b.html`) bleiben bei ihrer Variante. Übertragen wird über die Stücke der Quelle zwischen
+den `{{platzhaltern}}`; sie müssen in der anderen Seite in gleicher Reihenfolge stehen und das betroffene Stück genau einmal. Ist die andere
+Seite veraltet (nicht neu gebaut), wird nichts gespeichert. Geprüft am 21.12.: alle Stellen beider Varianten geändert, Neubau beider Seiten byte-gleich.
+
 ## Regel für Sitzungen
 
 **Vor jeder Änderung an einem Entwurf `git pull`.** Der Editor committet direkt auf `main`. Wer ohne Pull weiterarbeitet, überschreibt
