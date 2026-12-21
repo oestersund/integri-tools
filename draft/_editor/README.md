@@ -33,7 +33,9 @@ damit der Editor sie überspringt. Die ETH-Leiste `#navi` überspringt er von si
 ```
 
 Pfade gelten relativ zur Seite. Der Worker ändert dann im selben Commit die gebaute Datei, damit es sofort live ist, und die Quelldatei,
-in der das Element wörtlich steht. So ergibt der nächste Bau denselben Text. Steht ein Text in mehreren Quellen oder setzt ihn das
+in der das Element wörtlich steht. Setzt das Bauprogramm den Inhalt über einen Platzhalter ein (`<h2>{{x}}</h2>`, Inhalt in einer
+Teildatei), sucht der Worker jedes geänderte Textstück einzeln und ersetzt es nur, wenn es in den Quellen genau einmal vorkommt.
+So ergibt der nächste Bau denselben Text (geprüft am 21.12. an der ETH-Landingpage: Neubau byte-gleich). Steht ein Text in mehreren Quellen oder setzt ihn das
 Bauprogramm erst zusammen, lehnt der Worker ab, und die Stelle geht über den Chat.
 
 ## Regel für Sitzungen
