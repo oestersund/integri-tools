@@ -20,7 +20,7 @@ button[disabled]{opacity:.35;cursor:default}
 button.mini{border:none;background:none;color:var(--grau);padding:2px 6px;font-size:18px;line-height:1}
 button.mini:hover{color:var(--rot)}
 .navi{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--linie);box-shadow:0 2px 6px rgba(0,0,0,.05)}
-.navi .in{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding-top:10px;padding-bottom:10px;font-size:14px}
+.navi .in{display:flex;flex-wrap:nowrap;overflow-x:auto;align-items:center;gap:6px 22px;padding-top:10px;padding-bottom:10px;font-size:14px}
 .navi a{color:var(--rot);text-decoration:none;white-space:nowrap}.navi a:hover{text-decoration:underline}
 #navi-innen{display:contents}#navi-innen a{color:var(--anth);font-weight:500}
 .navi .trenn{width:1px;height:18px;background:var(--linie)}
@@ -78,7 +78,7 @@ details summary{cursor:pointer;color:var(--rot);font-size:14px}
 </div>
 </header>
 <nav class="navi" id="navi" aria-label="Kampagne"><div class="in"><span id="navi-innen"></span><span class="trenn"></span>
-  <a href="variante-a.html">Seite A</a><a href="variante-b.html">Seite B</a><a href="storyboard.html">Spot und Teaser</a><a href="probe.html">Spot-Probe</a><a href="index.html">Alle Entwürfe</a>
+  <a href="variante-a.html">Seite A</a><a href="variante-b.html">Seite B</a><a href="storyboard.html">Spot</a>
 </div></nav>
 
 <main class="in" id="inhalt"><div class="leer">Plan wird geladen …</div></main>
