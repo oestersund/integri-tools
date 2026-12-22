@@ -70,6 +70,12 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
 .anleitung{background:#fff;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.06);padding:12px 22px;font-size:14px}
 .anleitung ol{margin:10px 0 6px;padding-left:20px}.anleitung li{margin:4px 0}.anleitung p{margin:8px 0 2px;color:var(--grau)}
 #inhalt{padding-top:0}
+#namefenster{position:fixed;inset:0;background:rgba(30,34,36,.45);display:none;align-items:flex-start;justify-content:center;z-index:90;padding:14vh 16px}
+#namefenster .box{background:#fff;border-radius:8px;max-width:420px;width:100%;padding:20px 24px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+#namefenster input{font:inherit;width:100%;padding:8px 10px;border:1px solid var(--linie);border-radius:4px;margin:4px 0 0}
+#namefenster input:focus{outline:none;border-color:var(--rot)}
+#namefenster .knoepfe{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+#wer a{color:var(--rot);text-decoration:none;cursor:pointer}#wer a:hover{text-decoration:underline}
 #vorschau{position:fixed;inset:0;background:rgba(30,34,36,.45);display:none;align-items:flex-start;justify-content:center;z-index:80;padding:6vh 16px;overflow:auto}
 #vorschau .box{background:#fff;border-radius:8px;max-width:720px;width:100%;padding:20px 24px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 #vorschau h2{margin-bottom:6px}
@@ -82,9 +88,8 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
 </style></head>
 <body><script src="navi.js?v=5"></script>
 <header class="kopf"><div class="in">
-  <div><h1 id="titel">Kampagnenplan</h1><div class="meta" id="meta">wird geladen …</div></div>
+  <div><h1 id="titel">Kampagnenplan</h1><div class="meta"><span id="meta">wird geladen …</span><span id="wer"></span></div></div>
   <div class="werkzeuge">
-    <label for="name">Ihr Name</label><input id="name" placeholder="für den Verlauf" autocomplete="name">
     <button id="excel" class="leise" disabled>Als Excel herunterladen</button>
     <button id="hoch" class="leise" disabled >Excel hochladen</button>
     <input id="datei" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
@@ -108,6 +113,12 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
 <main class="in" id="inhalt"><div class="leer">Plan wird geladen …</div></main>
 <p class="fuss">Jede Änderung wird sofort gespeichert und ist für alle sichtbar, die diesen Link haben. Bitte den Link nicht weitergeben. Entwurf, nicht öffentlich.</p>
 <div id="meldung"></div>
+<div id="namefenster" role="dialog" aria-modal="true" aria-labelledby="name-titel"><form class="box" id="nameform">
+  <h2 id="name-titel">Wer ändert?</h2>
+  <p class="hinweis">Ihr Name erscheint im Verlauf, damit alle sehen, wer was geändert hat.</p>
+  <input id="nameeingabe" autocomplete="name" placeholder="Vor- und Nachname oder Kürzel" maxlength="40">
+  <div class="knoepfe"><button type="button" class="leise" id="nameab">Abbrechen</button><button type="submit">OK</button></div>
+</form></div>
 <div id="vorschau" role="dialog" aria-modal="true" aria-labelledby="vorschau-titel"><div class="box" id="vorschau-box"></div></div>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
@@ -129,9 +140,43 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
   var LINKNAMEN = { 'landingpage.html': 'Landingpage', 'storyboard.html': 'Spot und Teaser', 'aktionsplan.html?ansicht=texte': 'Texte' };
   var doc = null, offen = 0, nachladen = false;
   var $ = function (s) { return document.querySelector(s); };
-  var nameFeld = $('#name');
-  nameFeld.value = localStorage.getItem('aktionsplan-name') || '';
-  nameFeld.addEventListener('change', function () { localStorage.setItem('aktionsplan-name', nameFeld.value.trim()); });
+  // Name für den Verlauf: bei der ersten Änderung abfragen, im Browser merken
+  function gespeicherterName() { try { return (localStorage.getItem('aktionsplan-name') || '').trim(); } catch (e) { return ''; } }
+  var nameWarte = null;
+  function nameFenster() {
+    if (nameWarte) return nameWarte.p;
+    var f = $('#namefenster'), ein = $('#nameeingabe');
+    nameWarte = {};
+    nameWarte.p = new Promise(function (ok) { nameWarte.ok = ok; });
+    ein.value = gespeicherterName();
+    f.style.display = 'flex';
+    setTimeout(function () { ein.focus(); ein.select(); }, 0);
+    return nameWarte.p;
+  }
+  function nameFertig(name) {
+    $('#namefenster').style.display = 'none';
+    if (name) { try { localStorage.setItem('aktionsplan-name', name); } catch (e) {} wer(); }
+    var w = nameWarte; nameWarte = null; if (w) w.ok(name || null);
+  }
+  $('#nameform').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var n = $('#nameeingabe').value.trim();
+    if (!n) { $('#nameeingabe').focus(); return; }
+    nameFertig(n.slice(0, 40));
+  });
+  $('#nameab').addEventListener('click', function () { nameFertig(null); });
+  $('#namefenster').addEventListener('click', function (ev) { if (ev.target.id === 'namefenster') nameFertig(null); });
+  // Liefert den Namen; fragt nur, wenn noch keiner gespeichert ist. null = abgebrochen.
+  function nameHolen() { var n = gespeicherterName(); return n ? Promise.resolve(n) : nameFenster(); }
+  function wer() {
+    var w = $('#wer'); w.innerHTML = '';
+    var n = gespeicherterName(); if (!n || !schluessel) return;
+    w.appendChild(document.createTextNode(' · Sie ändern als ' + n + ' · '));
+    var a = el('a', { text: 'ändern', role: 'button', tabindex: '0' });
+    a.addEventListener('click', nameFenster);
+    a.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') nameFenster(); });
+    w.appendChild(a);
+  }
 
   function meldung(text, dauer) {
     var m = $('#meldung'); m.textContent = text; m.style.display = 'block';
@@ -156,9 +201,20 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
   }
 
   function aendern(op, feldEl) {
-    if (!nameFeld.value.trim()) { meldung('Bitte oben Ihren Namen eintragen, dann sieht jeder im Verlauf, wer was geändert hat.', 5000); }
-    op.von = nameFeld.value.trim() || 'ohne Namen';
     offen++;
+    return nameHolen().then(function (name) {
+      if (!name) {
+        // abgebrochen: nichts speichern, Anzeige auf den gespeicherten Stand zurücksetzen
+        offen--; meldung('Nicht gespeichert.', 3000);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        zeichnen();
+        return new Promise(function () {});
+      }
+      op.von = name;
+      return senden(op, feldEl);
+    });
+  }
+  function senden(op, feldEl) {
     return api('aendern', op).then(function (d) {
       doc = d; kopf();
       if (feldEl) { feldEl.classList.add('blitz'); setTimeout(function () { feldEl.classList.remove('blitz'); }, 700); }
@@ -170,7 +226,7 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
     }).finally(function () { offen--; if (nachladen && !aktiv()) { nachladen = false; zeichnen(); } });
   }
 
-  function aktiv() { var a = document.activeElement; return a && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a === nameFeld) && a !== nameFeld; }
+  function aktiv() { var a = document.activeElement; return a && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT'); }
 
   function textfeld(wert, beiAenderung) {
     var t = el('textarea', { rows: 1 }); t.value = wert || ''; t.dataset.alt = t.value;
@@ -186,6 +242,7 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
     document.title = titel + ' · Entwurf';
     var g = doc.geaendert || {};
     $('#meta').textContent = (doc.stand || '') + ' · zuletzt geändert ' + datum(g.am) + ' von ' + (g.von || '–');
+    wer();
   }
 
   function zeichnen() {
@@ -453,10 +510,12 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
       var ok = el('button', { text: 'Übernehmen' });
       ok.addEventListener('click', function () {
         ok.disabled = true; ok.textContent = 'wird übernommen …';
-        if (!nameFeld.value.trim()) meldung('Tipp: Oben Ihren Namen eintragen, dann steht er im Verlauf.', 4000);
-        api('import', { basis: e.basisVersion, von: nameFeld.value.trim() || 'ohne Namen', abschnitt: e.plan.id, zeilen: e.zeilen })
+        nameHolen().then(function (name) {
+        if (!name) { ok.disabled = false; ok.textContent = 'Übernehmen'; meldung('Nicht übernommen.', 3000); return; }
+        api('import', { basis: e.basisVersion, von: name, abschnitt: e.plan.id, zeilen: e.zeilen })
           .then(function (d) { doc = d; schliessen(); zeichnen(); meldung('Übernommen. Alle mit dem Link sehen jetzt diesen Stand.', 5000); })
           .catch(function (err) { ok.disabled = false; ok.textContent = 'Übernehmen'; meldung(err.message, 8000); });
+        });
       });
       knoepfe.appendChild(ok);
     }
@@ -465,7 +524,10 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
   }
   function schliessen() { $('#vorschau').style.display = 'none'; }
   $('#vorschau').addEventListener('click', function (ev) { if (ev.target.id === 'vorschau') schliessen(); });
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') schliessen(); });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    if (nameWarte) nameFertig(null); else schliessen();
+  });
 
   $('#hoch').addEventListener('click', function () {
     if (!window.XLSX) { meldung('Excel-Baustein lädt noch, bitte gleich noch einmal.'); return; }
