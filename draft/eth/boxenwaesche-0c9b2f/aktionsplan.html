@@ -86,7 +86,7 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
 #vorschau .knoepfe{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
 #vorschau .klein{font-size:13px;color:var(--grau);margin:12px 0 0}
 </style></head>
-<body><script src="navi.js?v=5"></script>
+<body><script src="navi.js?v=6"></script>
 <header class="kopf"><div class="in">
   <div><h1 id="titel">Kampagnenplan</h1><div class="meta"><span id="meta">wird geladen …</span><span id="wer"></span></div></div>
   <div class="werkzeuge">
@@ -137,7 +137,7 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
   window.addEventListener('hashchange', function () { location.reload(); });
   var STATUS = ['offen', 'in Arbeit', 'wartet', 'fertig'];
   var ANSICHT = new URLSearchParams(location.search).get('ansicht') === 'texte' ? 'texte' : 'plan';
-  var LINKNAMEN = { 'landingpage.html': 'Landingpage', 'storyboard.html': 'Spot und Teaser', 'aktionsplan.html?ansicht=texte': 'Texte' };
+  var LINKNAMEN = { 'landingpage.html': 'Landingpage', 'storyboard.html': 'Storyboard Videos', 'aktionsplan.html?ansicht=texte': 'Texte' };
   var doc = null, offen = 0, nachladen = false;
   var $ = function (s) { return document.querySelector(s); };
   // Name für den Verlauf: bei der ersten Änderung abfragen, im Browser merken
