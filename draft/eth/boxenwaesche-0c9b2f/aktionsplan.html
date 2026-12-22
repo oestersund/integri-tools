@@ -76,6 +76,10 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
 #namefenster input:focus{outline:none;border-color:var(--rot)}
 #namefenster .knoepfe{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
 #wer a{color:var(--rot);text-decoration:none;cursor:pointer}#wer a:hover{text-decoration:underline}
+.zugang{max-width:640px;margin:40px auto;background:#fff;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.06);padding:28px 30px;text-align:left;color:var(--anth)}
+.zugang h2{margin-bottom:8px}.zugang p{margin:8px 0}.zugang .grund{color:var(--rot)}.zugang .klein{font-size:13px;color:var(--grau)}
+.zugang-form{display:flex;gap:10px;margin-top:14px}.zugang-form input{flex:1;font:inherit;padding:8px 10px;border:1px solid var(--linie);border-radius:4px}
+.zugang-form input:focus{outline:none;border-color:var(--rot)}
 #vorschau{position:fixed;inset:0;background:rgba(30,34,36,.45);display:none;align-items:flex-start;justify-content:center;z-index:80;padding:6vh 16px;overflow:auto}
 #vorschau .box{background:#fff;border-radius:8px;max-width:720px;width:100%;padding:20px 24px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 #vorschau h2{margin-bottom:6px}
@@ -86,7 +90,7 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
 #vorschau .knoepfe{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
 #vorschau .klein{font-size:13px;color:var(--grau);margin:12px 0 0}
 </style></head>
-<body><script src="navi.js?v=6"></script>
+<body><script src="navi.js?v=7"></script>
 <header class="kopf"><div class="in">
   <div><h1 id="titel">Kampagnenplan</h1><div class="meta"><span id="meta">wird geladen …</span><span id="wer"></span></div></div>
   <div class="werkzeuge">
@@ -197,7 +201,7 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
 
   function api(pfad, body) {
     return fetch(API + '/p/' + schluessel + '/' + pfad, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
-      .then(function (r) { return r.json().then(function (d) { if (!r.ok) { var e = new Error(d.error || r.status); e.doc = d.doc; throw e; } return d; }); });
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) { var e = new Error(d.error || r.status); e.doc = d.doc; e.status = r.status; throw e; } return d; }); });
   }
 
   function aendern(op, feldEl) {
@@ -392,7 +396,21 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
       }
       $('#excel').disabled = false; $('#hoch').disabled = false;
     }).catch(function (e) {
-      if (erst) $('#inhalt').innerHTML = '<div class="leer">Der Plan konnte nicht geladen werden (' + e.message + ').<br>Bitte prüfen Sie, ob der Link vollständig ist.</div>';
+      if (!erst) return;
+      if (e.status === 404 || e.status === 403) {
+        // falscher oder veralteter Schlüssel: nicht weiter merken, Feld zum Einfügen zeigen
+        try { if (localStorage.getItem('aktionsplan-schluessel') === schluessel) localStorage.removeItem('aktionsplan-schluessel'); } catch (x) {}
+        zugangFehlt('Unter diesem Link gibt es keinen Kampagnenplan. Vermutlich ist der Link unvollständig oder vertippt.');
+      } else if (!e.status) {
+        $('#meta').textContent = '';
+        $('#inhalt').innerHTML = '<div class="leer"><b>Der Speicher für den Kampagnenplan ist gerade nicht erreichbar.</b><br>' +
+          'Das liegt vermutlich nicht an Ihrem Link. Entweder ist die Verbindung kurz weg (dann hilft es, die Seite in einer Minute neu zu laden), ' +
+          'oder Ihr Firmennetz sperrt die Adresse <code>eth-aktionsplan.empty-unit-c43c.workers.dev</code>. ' +
+          'In diesem Fall bitte die IT, die Adresse freizugeben, oder melden Sie sich bei Tilman Möller (INTEGRI).</div>';
+      } else {
+        $('#inhalt').innerHTML = '<div class="leer">Der Kampagnenplan konnte nicht geladen werden (' + e.message + '). Bitte die Seite neu laden; ' +
+          'bleibt es so, melden Sie sich bei Tilman Möller (INTEGRI).</div>';
+      }
     });
   }
 
@@ -541,11 +559,35 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
     }).then(vorschau).catch(function (err) { meldung(err.message || 'Die Datei ließ sich nicht lesen.', 9000); });
   });
 
-  if (!schluessel) {
-    $('#inhalt').innerHTML = '<div class="leer">Für den Aktionsplan brauchen Sie den vollständigen Link aus der Mail (er endet auf „#k=…“). Einmal damit geöffnet, merkt sich Ihr Browser den Zugang.</div>';
+  // Kein (gültiger) Schlüssel: erklären und ein Feld anbieten, in das man den Link aus der Mail einfügt
+  function zugangFehlt(grund) {
     $('#meta').textContent = '';
-    return;
+    $('#anleitung').style.display = 'none';
+    var main = $('#inhalt'); main.innerHTML = '';
+    var box = el('div', { class: 'leer zugang' });
+    box.appendChild(el('h2', { text: 'Zugang zum Kampagnenplan' }));
+    if (grund) box.appendChild(el('p', { class: 'grund', text: grund }));
+    box.appendChild(el('p', { text: 'Der Plan ist nur mit dem persönlichen Link aus der Mail von INTEGRI zu öffnen (er endet auf „#k=…“). ' +
+      'Fügen Sie den Link hier ein, dann merkt sich Ihr Browser den Zugang und der Plan öffnet sich künftig auch über die Leiste oben.' }));
+    var form = el('form', { class: 'zugang-form' });
+    var feld = el('input', { type: 'text', placeholder: 'Link oder Schlüssel einfügen', 'aria-label': 'Link oder Schlüssel einfügen', autocomplete: 'off' });
+    var knopf = el('button', { type: 'submit', text: 'Öffnen' });
+    form.appendChild(feld); form.appendChild(knopf);
+    var fehler = el('p', { class: 'grund', text: '' });
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var w = feld.value.trim();
+      var k = (w.match(/k=([A-Za-z0-9_-]{20,80})/) || [])[1] || (/^[A-Za-z0-9_-]{20,80}$/.test(w) ? w : '');
+      if (!k) { fehler.textContent = 'Das sieht nicht nach dem Link aus der Mail aus. Bitte den ganzen Link kopieren, einschließlich „#k=…“.'; return; }
+      try { localStorage.setItem('aktionsplan-schluessel', k); } catch (x) {}
+      location.hash = '#k=' + k;   // löst über „hashchange“ ein Neuladen mit dem Schlüssel aus
+    });
+    box.appendChild(form); box.appendChild(fehler);
+    box.appendChild(el('p', { class: 'klein', text: 'Kein Link zur Hand? Bitte bei Tilman Möller (INTEGRI) melden.' }));
+    main.appendChild(box);
+    setTimeout(function () { feld.focus(); }, 0);
   }
+  if (!schluessel) { zugangFehlt(); return; }
   if (ANSICHT === 'texte') { $('#excel').style.display = 'none'; $('#hoch').style.display = 'none'; $('#anleitung').style.display = 'none'; }
   laden(true);
   setInterval(function () { if (!document.hidden) laden(false); }, 15000);

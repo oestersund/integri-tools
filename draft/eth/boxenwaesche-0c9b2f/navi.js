@@ -1,6 +1,17 @@
 // Gemeinsame Leiste für alle Entwurfsseiten der Kampagne Boxenwäsche.
 // Einbinden direkt nach <body>: <script src="navi.js"></script>
 (function () {
+  // Zugang zum Kampagnenplan: Schlüssel aus dem Link (#k=…) auf jeder Entwurfsseite merken,
+  // damit „Kampagnenplan“ und „Texte“ auch dann gehen, wenn jemand über die Übersicht einsteigt.
+  // Der Schlüssel steht nie in dieser Datei; er kommt nur aus der Adresse oder dem Browser-Speicher.
+  var schluessel = (location.hash.match(/k=([A-Za-z0-9_-]{20,80})/) || [])[1];
+  try {
+    if (schluessel) localStorage.setItem('aktionsplan-schluessel', schluessel);
+    else schluessel = localStorage.getItem('aktionsplan-schluessel') || '';
+  } catch (e) {}
+  function mitSchluessel(href) {
+    return schluessel && /^aktionsplan\.html/.test(href) && href.indexOf('#') < 0 ? href + '#k=' + schluessel : href;
+  }
   var seite = location.pathname.split('/').pop() || 'index.html';
   if (seite === 'aktionsplan.html' && /ansicht=texte/.test(location.search)) seite = 'texte';
   var punkte = [
@@ -31,7 +42,7 @@
   var marke = document.createElement('a'); marke.className = 'etn-marke'; marke.href = 'index.html'; marke.textContent = 'ETH Boxenwäsche';
   innen.appendChild(marke);
   punkte.forEach(function (p) {
-    var a = document.createElement('a'); a.href = p.href; a.textContent = p.text;
+    var a = document.createElement('a'); a.href = mitSchluessel(p.href); a.textContent = p.text;
     a.className = 'etn-haupt' + (p.aktiv.indexOf(seite) >= 0 ? ' etn-an' : '');
     if (!p.unter) { innen.appendChild(a); return; }
     // Landingpage: A und B direkt im selben Menüpunkt
@@ -47,4 +58,12 @@
   });
   nav.appendChild(innen);
   document.body.insertBefore(nav, document.body.firstChild);
+  // Links zum Kampagnenplan im Seiteninhalt (z. B. Karte in der Übersicht) ebenfalls mit Schlüssel versehen
+  function inhaltVerlinken() {
+    if (!schluessel) return;
+    Array.prototype.forEach.call(document.querySelectorAll('a[href^="aktionsplan.html"]'), function (l) {
+      l.setAttribute('href', mitSchluessel(l.getAttribute('href')));
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inhaltVerlinken); else inhaltVerlinken();
 })();
