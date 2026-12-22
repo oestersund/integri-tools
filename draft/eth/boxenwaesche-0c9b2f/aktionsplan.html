@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
-<title>Kampagne · Entwurf zur Abstimmung</title>
+<title>Kampagnenplan · Entwurf zur Abstimmung</title>
 <style>
 :root{--rot:#d51224;--anth:#3d4548;--grau:#7a8186;--linie:#dfe2e3;--hell:#f4f5f5}
 *{box-sizing:border-box}
@@ -66,19 +66,31 @@ details summary{cursor:pointer;color:var(--rot);font-size:14px}
 .link button.mini{font-size:13px;opacity:0}.link:hover button.mini{opacity:1}
 .link textarea::placeholder{color:#c3c8cb}
 select.fertig{background:#e2f3e6;border-color:#a9d8b4}
+#vorschau{position:fixed;inset:0;background:rgba(30,34,36,.45);display:none;align-items:flex-start;justify-content:center;z-index:80;padding:6vh 16px;overflow:auto}
+#vorschau .box{background:#fff;border-radius:8px;max-width:720px;width:100%;padding:20px 24px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+#vorschau h2{margin-bottom:6px}
+#vorschau h3{font-size:14px;margin:14px 0 4px;text-transform:uppercase;letter-spacing:.04em;color:var(--grau);font-weight:500}
+#vorschau ul{margin:0;padding-left:20px;font-size:14px}
+#vorschau li{margin:3px 0}
+#vorschau del{color:var(--grau)}#vorschau ins{text-decoration:none;background:#e2f3e6;padding:0 3px;border-radius:3px}
+#vorschau .knoepfe{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+#vorschau .klein{font-size:13px;color:var(--grau);margin:12px 0 0}
 </style></head>
-<body><script src="navi.js?v=3"></script>
+<body><script src="navi.js?v=5"></script>
 <header class="kopf"><div class="in">
-  <div><h1 id="titel">Kampagne</h1><div class="meta" id="meta">wird geladen …</div></div>
+  <div><h1 id="titel">Kampagnenplan</h1><div class="meta" id="meta">wird geladen …</div></div>
   <div class="werkzeuge">
     <label for="name">Ihr Name</label><input id="name" placeholder="für den Verlauf" autocomplete="name">
     <button id="excel" class="leise" disabled>Als Excel herunterladen</button>
+    <button id="hoch" class="leise" disabled >Excel hochladen</button>
+    <input id="datei" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
   </div>
 </div>
 </header>
 <main class="in" id="inhalt"><div class="leer">Plan wird geladen …</div></main>
 <p class="fuss">Jede Änderung wird sofort gespeichert und ist für alle sichtbar, die diesen Link haben. Bitte den Link nicht weitergeben. Entwurf, nicht öffentlich.</p>
 <div id="meldung"></div>
+<div id="vorschau" role="dialog" aria-modal="true" aria-labelledby="vorschau-titel"><div class="box" id="vorschau-box"></div></div>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script>
@@ -151,7 +163,7 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
   }
 
   function kopf() {
-    var titel = ANSICHT === 'texte' ? 'Texte: E-Mails und Anzeigen' : (doc.titel || 'Kampagne');
+    var titel = ANSICHT === 'texte' ? 'Texte: E-Mails und Anzeigen' : 'Kampagnenplan';
     $('#titel').textContent = titel;
     document.title = titel + ' · Entwurf';
     var g = doc.geaendert || {};
@@ -303,7 +315,7 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
         doc = d;
         if (aktiv() || offen) { nachladen = true; kopf(); } else zeichnen();
       }
-      $('#excel').disabled = false;
+      $('#excel').disabled = false; $('#hoch').disabled = false;
     }).catch(function (e) {
       if (erst) $('#inhalt').innerHTML = '<div class="leer">Der Plan konnte nicht geladen werden (' + e.message + ').<br>Bitte prüfen Sie, ob der Link vollständig ist.</div>';
     });
@@ -318,15 +330,135 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
     var wb = XLSX.utils.book_new();
     var plan = (doc.abschnitte || []).filter(function (ab) { return (ab.seite || 'plan') === 'plan'; })[0];
     var basis = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, '');
-    var zeilen = [plan.spalten.map(function (s) { return s.label; })].concat(plan.zeilen.map(function (z) {
-      return plan.spalten.map(function (s) { var w = z[s.key] || ''; return s.typ === 'link' && /\.html/.test(w) && !/^https?:/.test(w) ? basis + w : w; });
+    var zeilen = [plan.spalten.map(function (s) { return s.label; }).concat([ID_SPALTE])].concat(plan.zeilen.map(function (z) {
+      return plan.spalten.map(function (s) { var w = z[s.key] || ''; return s.typ === 'link' && /\.html/.test(w) && !/^https?:/.test(w) ? basis + w : w; }).concat([z.id]);
     }));
     var w = XLSX.utils.aoa_to_sheet(zeilen);
-    w['!cols'] = plan.spalten.map(function (s) { return { wch: Math.round((s.breite || 20) * 1.3) }; });
-    w['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: plan.zeilen.length, c: plan.spalten.length - 1 } }) };
+    w['!cols'] = plan.spalten.map(function (s) { return { wch: Math.round((s.breite || 20) * 1.3) }; }).concat([{ wch: 12 }]);
+    w['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: plan.zeilen.length, c: plan.spalten.length } }) };
     XLSX.utils.book_append_sheet(wb, w, 'Plan');
     var heute = new Date().toISOString().slice(0, 10);
-    XLSX.writeFile(wb, heute + ' Kampagne Boxenwaesche.xlsx');
+    XLSX.writeFile(wb, heute + ' Kampagnenplan Boxenwaesche.xlsx');
+  });
+
+  // ---- Excel hochladen: gleiche Datei wie beim Herunterladen, Vorschau, dann übernehmen ----
+  var ID_SPALTE = 'ID (bitte nicht ändern)';
+  function planAbschnitt() { return (doc.abschnitte || []).filter(function (ab) { return (ab.seite || 'plan') === 'plan'; })[0]; }
+  function norm(w) { return String(w == null ? '' : w).replace(/\r\n?/g, '\n').trim(); }
+
+  function einlesen(buf) {
+    var plan = planAbschnitt();
+    var wb = XLSX.read(buf, { type: 'array' });
+    var blatt = wb.Sheets.Plan || wb.Sheets[wb.SheetNames[0]];
+    var aoa = blatt ? XLSX.utils.sheet_to_json(blatt, { header: 1, raw: false, defval: '', dateNF: 'dd.mm.yyyy' }) : [];
+    var kopfz = (aoa[0] || []).map(norm);
+    var fehlt = plan.spalten.filter(function (s) { return kopfz.indexOf(s.label) < 0; }).map(function (s) { return '„' + s.label + '“'; });
+    if (fehlt.length) throw new Error('Diese Datei hat nicht den Aufbau des Kampagnenplans. Es fehlen die Spalten ' + fehlt.join(', ') +
+      '. Bitte eine Datei verwenden, die hier mit „Als Excel herunterladen“ geholt wurde.');
+    var idPos = kopfz.indexOf(ID_SPALTE);
+    var basis = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, '');
+    var fehler = [], zeilen = [];
+    aoa.slice(1).forEach(function (r, i) {
+      if (!r.some(function (c) { return norm(c); })) return;
+      var z = {};
+      plan.spalten.forEach(function (s) {
+        var w = norm(r[kopfz.indexOf(s.label)]);
+        if (s.typ === 'link' && w.indexOf(basis) === 0) w = w.slice(basis.length);
+        if (s.typ === 'status') {
+          var werte = s.werte || STATUS;
+          var treffer = werte.filter(function (x) { return x.toLowerCase() === w.toLowerCase(); })[0];
+          if (!w) treffer = werte[0];
+          if (!treffer) fehler.push('Zeile ' + (i + 2) + ': Status „' + w + '“ gibt es nicht (erlaubt: ' + werte.join(', ') + ')');
+          w = treffer || w;
+        }
+        z[s.key] = w;
+      });
+      if (idPos >= 0 && norm(r[idPos])) z.id = norm(r[idPos]);
+      zeilen.push(z);
+    });
+    if (fehler.length) throw new Error(fehler.slice(0, 5).join('. ') + '. Bitte in der Datei korrigieren und noch einmal hochladen.');
+    // ohne ID-Spalte (ältere Datei): über den Schritt-Text zuordnen
+    var namensFeld = plan.spalten.filter(function (s) { return (s.breite || 20) >= 14 && s.typ !== 'status'; })[0].key;
+    if (idPos < 0) {
+      var frei = plan.zeilen.slice();
+      zeilen.forEach(function (z) {
+        var k = frei.findIndex(function (a) { return norm(a[namensFeld]) === z[namensFeld]; });
+        if (k >= 0) { z.id = frei[k].id; frei.splice(k, 1); }
+      });
+    }
+    // Unterschiede für die Vorschau
+    var alt = {}; plan.zeilen.forEach(function (a) { alt[a.id] = a; });
+    var gesehen = {}, neu = [], geaendert = [];
+    zeilen.forEach(function (z) {
+      var a = z.id && alt[z.id] && !gesehen[z.id] ? alt[z.id] : null;
+      if (!a) { delete z.id; neu.push(z); return; }
+      gesehen[z.id] = true;
+      var diffs = plan.spalten.filter(function (s) { return norm(a[s.key]) !== z[s.key]; })
+        .map(function (s) { return { label: s.label, alt: norm(a[s.key]), neu: z[s.key] }; });
+      if (diffs.length) geaendert.push({ name: z[namensFeld] || a[namensFeld], diffs: diffs });
+    });
+    var entfallen = plan.zeilen.filter(function (a) { return !gesehen[a.id]; });
+    return { plan: plan, zeilen: zeilen, neu: neu, geaendert: geaendert, entfallen: entfallen, namensFeld: namensFeld, basisVersion: doc.version, ohneId: idPos < 0 };
+  }
+
+  function kurzText(w) { w = w || '(leer)'; return w.length > 90 ? w.slice(0, 89) + '…' : w; }
+  function vorschau(e) {
+    var box = $('#vorschau-box'); box.innerHTML = '';
+    var nichts = !e.neu.length && !e.geaendert.length && !e.entfallen.length;
+    var umsortiert = e.zeilen.map(function (z) { return z.id; }).join() !== e.plan.zeilen.map(function (z) { return z.id; }).join();
+    box.appendChild(el('h2', { id: 'vorschau-titel', text: nichts ? 'Keine inhaltlichen Änderungen' : 'Diese Änderungen übernehmen?' }));
+    box.appendChild(el('p', { class: 'hinweis', text: nichts
+      ? (umsortiert ? 'Inhalt unverändert, nur die Reihenfolge der Schritte weicht ab.' : 'Die Datei stimmt mit dem Plan überein.')
+      : 'Nach dem Übernehmen gilt der Stand aus der Datei, für alle mit diesem Link.' }));
+    if (e.geaendert.length) {
+      box.appendChild(el('h3', { text: 'Geändert (' + e.geaendert.length + ')' }));
+      box.appendChild(el('ul', {}, e.geaendert.map(function (g) {
+        return el('li', {}, [el('b', { text: kurzText(g.name) })].concat(g.diffs.map(function (d) {
+          return el('div', {}, [document.createTextNode(d.label + ': '), el('del', { text: kurzText(d.alt) }), document.createTextNode(' → '), el('ins', { text: kurzText(d.neu) })]);
+        })));
+      })));
+    }
+    if (e.neu.length) {
+      box.appendChild(el('h3', { text: 'Neu (' + e.neu.length + ')' }));
+      box.appendChild(el('ul', {}, e.neu.map(function (z) { return el('li', { text: kurzText(z[e.namensFeld]) }); })));
+    }
+    if (e.entfallen.length) {
+      box.appendChild(el('h3', { text: 'Entfällt (' + e.entfallen.length + ')' }));
+      box.appendChild(el('ul', {}, e.entfallen.map(function (z) { return el('li', { text: kurzText(z[e.namensFeld]) }); })));
+    }
+    if (e.ohneId) box.appendChild(el('p', { class: 'klein', text: 'Ältere Datei ohne Spalte „' + ID_SPALTE + '“: Zeilen wurden über den Text des Schritts zugeordnet. Eine umbenannte Zeile erscheint deshalb als „neu“ und „entfällt“.' }));
+    box.appendChild(el('p', { class: 'klein', text: 'Umkehrbar: Der Stand vor dem Hochladen bleibt gespeichert (die letzten 60 Fassungen). Bei Bedarf holt INTEGRI ihn zurück.' }));
+    var ab = el('button', { class: 'leise', text: nichts && !umsortiert ? 'Schließen' : 'Abbrechen' });
+    ab.addEventListener('click', schliessen);
+    var knoepfe = el('div', { class: 'knoepfe' }, [ab]);
+    if (!nichts || umsortiert) {
+      var ok = el('button', { text: 'Übernehmen' });
+      ok.addEventListener('click', function () {
+        ok.disabled = true; ok.textContent = 'wird übernommen …';
+        if (!nameFeld.value.trim()) meldung('Tipp: Oben Ihren Namen eintragen, dann steht er im Verlauf.', 4000);
+        api('import', { basis: e.basisVersion, von: nameFeld.value.trim() || 'ohne Namen', abschnitt: e.plan.id, zeilen: e.zeilen })
+          .then(function (d) { doc = d; schliessen(); zeichnen(); meldung('Übernommen. Alle mit dem Link sehen jetzt diesen Stand.', 5000); })
+          .catch(function (err) { ok.disabled = false; ok.textContent = 'Übernehmen'; meldung(err.message, 8000); });
+      });
+      knoepfe.appendChild(ok);
+    }
+    box.appendChild(knoepfe);
+    $('#vorschau').style.display = 'flex';
+  }
+  function schliessen() { $('#vorschau').style.display = 'none'; }
+  $('#vorschau').addEventListener('click', function (ev) { if (ev.target.id === 'vorschau') schliessen(); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') schliessen(); });
+
+  $('#hoch').addEventListener('click', function () {
+    if (!window.XLSX) { meldung('Excel-Baustein lädt noch, bitte gleich noch einmal.'); return; }
+    $('#datei').value = ''; $('#datei').click();
+  });
+  $('#datei').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    if (f.size > 2000000) { meldung('Die Datei ist zu groß für den Kampagnenplan.', 6000); return; }
+    f.arrayBuffer().then(function (buf) {
+      return api('plan').then(function (d) { doc = d; zeichnen(); return einlesen(buf); });
+    }).then(vorschau).catch(function (err) { meldung(err.message || 'Die Datei ließ sich nicht lesen.', 9000); });
   });
 
   if (!schluessel) {
@@ -334,7 +466,7 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
     $('#meta').textContent = '';
     return;
   }
-  if (ANSICHT === 'texte') $('#excel').style.display = 'none';
+  if (ANSICHT === 'texte') { $('#excel').style.display = 'none'; $('#hoch').style.display = 'none'; }
   laden(true);
   setInterval(function () { if (!document.hidden) laden(false); }, 15000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) laden(false); });

@@ -4,7 +4,7 @@
   var seite = location.pathname.split('/').pop() || 'index.html';
   if (seite === 'aktionsplan.html' && /ansicht=texte/.test(location.search)) seite = 'texte';
   var punkte = [
-    { href: 'aktionsplan.html', text: 'Kampagne', aktiv: ['aktionsplan.html'] },
+    { href: 'aktionsplan.html', text: 'Kampagnenplan', aktiv: ['aktionsplan.html'] },
     { href: 'storyboard.html', text: 'Spot und Teaser', aktiv: ['storyboard.html', 'probe.html', 'spot-entwurf.html'] },
     { href: 'landingpage.html', text: 'Landingpage', aktiv: ['landingpage.html', 'variante-a.html', 'variante-b.html'],
       unter: [{ href: 'variante-a.html', text: 'A' }, { href: 'variante-b.html', text: 'B' }] },
