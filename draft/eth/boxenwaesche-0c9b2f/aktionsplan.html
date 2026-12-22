@@ -61,11 +61,15 @@ details summary{cursor:pointer;color:var(--rot);font-size:14px}
 .verlauf time{color:var(--grau);margin-right:8px}
 .leer{padding:60px 24px;text-align:center;color:var(--grau)}
 .fuss{font-size:13px;color:var(--grau);padding:10px 24px 40px;max-width:1180px;margin:0 auto}
-@media print{.werkzeuge,.aktion,.zeile-neu,details,.mail .unten,#navi{display:none}body{background:#fff}.karte{box-shadow:none}}
+@media print{.anleitung-rahmen,.werkzeuge,.aktion,.zeile-neu,details,.mail .unten,#navi{display:none}body{background:#fff}.karte{box-shadow:none}}
 .link{white-space:nowrap}.link a{display:inline-block;margin:6px 2px 6px 7px;color:var(--rot);text-decoration:none}.link a:hover{text-decoration:underline}
 .link button.mini{font-size:13px;opacity:0}.link:hover button.mini{opacity:1}
 .link textarea::placeholder{color:#c3c8cb}
 select.fertig{background:#e2f3e6;border-color:#a9d8b4}
+.anleitung-rahmen{padding-top:14px;padding-bottom:0}
+.anleitung{background:#fff;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.06);padding:12px 22px;font-size:14px}
+.anleitung ol{margin:10px 0 6px;padding-left:20px}.anleitung li{margin:4px 0}.anleitung p{margin:8px 0 2px;color:var(--grau)}
+#inhalt{padding-top:0}
 #vorschau{position:fixed;inset:0;background:rgba(30,34,36,.45);display:none;align-items:flex-start;justify-content:center;z-index:80;padding:6vh 16px;overflow:auto}
 #vorschau .box{background:#fff;border-radius:8px;max-width:720px;width:100%;padding:20px 24px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 #vorschau h2{margin-bottom:6px}
@@ -87,6 +91,20 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
   </div>
 </div>
 </header>
+<section class="in anleitung-rahmen" id="anleitung"><details class="anleitung">
+  <summary>So arbeiten Sie mit Excel</summary>
+  <ol>
+    <li><b>Herunterladen:</b> „Als Excel herunterladen“ holt den aktuellen Plan als Datei. Am besten direkt vor dem Bearbeiten.</li>
+    <li><b>Bearbeiten:</b> Texte, Verantwortliche, Datum und Status ändern, Zeilen löschen, umsortieren oder neue Zeilen einfügen
+      (die ID-Zelle neuer Zeilen bleibt leer). Status nur: offen, in Arbeit, wartet, fertig.</li>
+    <li><b>Nicht ändern:</b> die Spaltenüberschriften und die letzte Spalte „ID (bitte nicht ändern)“. Als .xlsx speichern.</li>
+    <li><b>Hochladen:</b> „Excel hochladen“ wählen. Die Seite zeigt, was neu, geändert und entfallen ist. Erst „Übernehmen“ speichert,
+      dann sehen alle mit dem Link den neuen Stand.</li>
+  </ol>
+  <p>Gut zu wissen: Die Datei ersetzt den Plan. Was andere seit Ihrem Herunterladen auf der Seite geändert haben, würde sie zurücksetzen;
+    die Vorschau zeigt das als „geändert“, dann lieber abbrechen und neu herunterladen. Kleine Änderungen gehen direkt auf der Seite schneller.
+    Jeder Stand bleibt gespeichert (die letzten 60), INTEGRI kann einen früheren zurückholen.</p>
+</details></section>
 <main class="in" id="inhalt"><div class="leer">Plan wird geladen …</div></main>
 <p class="fuss">Jede Änderung wird sofort gespeichert und ist für alle sichtbar, die diesen Link haben. Bitte den Link nicht weitergeben. Entwurf, nicht öffentlich.</p>
 <div id="meldung"></div>
@@ -466,7 +484,7 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
     $('#meta').textContent = '';
     return;
   }
-  if (ANSICHT === 'texte') { $('#excel').style.display = 'none'; $('#hoch').style.display = 'none'; }
+  if (ANSICHT === 'texte') { $('#excel').style.display = 'none'; $('#hoch').style.display = 'none'; $('#anleitung').style.display = 'none'; }
   laden(true);
   setInterval(function () { if (!document.hidden) laden(false); }, 15000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) laden(false); });
