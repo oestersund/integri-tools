@@ -6,8 +6,12 @@
   // Der Schlüssel steht nie in dieser Datei; er kommt nur aus der Adresse oder dem Browser-Speicher.
   var schluessel = (location.hash.match(/k=([A-Za-z0-9_-]{20,80})/) || [])[1];
   try {
-    if (schluessel) localStorage.setItem('aktionsplan-schluessel', schluessel);
-    else schluessel = localStorage.getItem('aktionsplan-schluessel') || '';
+    var bisher = localStorage.getItem('aktionsplan-schluessel') || '';
+    if (schluessel) {
+      // bisherigen Zugang aufheben, falls der neue Link vertippt ist (der Kampagnenplan stellt ihn dann wieder her)
+      if (bisher && bisher !== schluessel) localStorage.setItem('aktionsplan-schluessel-vorher', bisher);
+      localStorage.setItem('aktionsplan-schluessel', schluessel);
+    } else schluessel = bisher;
   } catch (e) {}
   function mitSchluessel(href) {
     return schluessel && /^aktionsplan\.html/.test(href) && href.indexOf('#') < 0 ? href + '#k=' + schluessel : href;

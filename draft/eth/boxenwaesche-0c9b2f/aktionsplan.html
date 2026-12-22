@@ -399,8 +399,14 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
       if (!erst) return;
       if (e.status === 404 || e.status === 403) {
         // falscher oder veralteter Schlüssel: nicht weiter merken, Feld zum Einfügen zeigen
-        try { if (localStorage.getItem('aktionsplan-schluessel') === schluessel) localStorage.removeItem('aktionsplan-schluessel'); } catch (x) {}
-        zugangFehlt('Unter diesem Link gibt es keinen Kampagnenplan. Vermutlich ist der Link unvollständig oder vertippt.');
+        var vorher = '';
+        try {
+          vorher = localStorage.getItem('aktionsplan-schluessel-vorher') || '';
+          if (localStorage.getItem('aktionsplan-schluessel') === schluessel) {
+            if (vorher && vorher !== schluessel) localStorage.setItem('aktionsplan-schluessel', vorher); else localStorage.removeItem('aktionsplan-schluessel');
+          }
+        } catch (x) {}
+        zugangFehlt('Unter diesem Link gibt es keinen Kampagnenplan. Vermutlich ist der Link unvollständig oder vertippt.', vorher !== schluessel ? vorher : '');
       } else if (!e.status) {
         $('#meta').textContent = '';
         $('#inhalt').innerHTML = '<div class="leer"><b>Der Speicher für den Kampagnenplan ist gerade nicht erreichbar.</b><br>' +
@@ -560,13 +566,18 @@ select.fertig{background:#e2f3e6;border-color:#a9d8b4}
   });
 
   // Kein (gültiger) Schlüssel: erklären und ein Feld anbieten, in das man den Link aus der Mail einfügt
-  function zugangFehlt(grund) {
+  function zugangFehlt(grund, bisher) {
     $('#meta').textContent = '';
     $('#anleitung').style.display = 'none';
     var main = $('#inhalt'); main.innerHTML = '';
     var box = el('div', { class: 'leer zugang' });
     box.appendChild(el('h2', { text: 'Zugang zum Kampagnenplan' }));
     if (grund) box.appendChild(el('p', { class: 'grund', text: grund }));
+    if (bisher) {
+      var zurueck = el('button', { type: 'button', class: 'leise', text: 'Mit dem gespeicherten Zugang öffnen' });
+      zurueck.addEventListener('click', function () { location.hash = '#k=' + bisher; });
+      box.appendChild(el('p', {}, [document.createTextNode('Ihr bisheriger Zugang ist in diesem Browser noch gespeichert. '), zurueck]));
+    }
     box.appendChild(el('p', { text: 'Der Plan ist nur mit dem persönlichen Link aus der Mail von INTEGRI zu öffnen (er endet auf „#k=…“). ' +
       'Fügen Sie den Link hier ein, dann merkt sich Ihr Browser den Zugang und der Plan öffnet sich künftig auch über die Leiste oben.' }));
     var form = el('form', { class: 'zugang-form' });
