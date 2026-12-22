@@ -172,7 +172,10 @@ header .in{display:flex;align-items:center;justify-content:space-between;height:
 .schluss h2{font-size:46px;max-width:620px}
 .schluss p{font-size:21px;max-width:640px;color:#eef0f0}
 footer{background:#2b3134;color:#aab0b3;font-size:13px;padding:22px 0}
-footer .in{display:flex;justify-content:space-between}
+footer .in{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px 24px}
+footer .pflicht{display:flex;gap:22px}footer a{color:#d5d9db;text-decoration:none}footer a:hover{color:#fff;text-decoration:underline}
+.auch .lead{max-width:none;text-wrap:pretty}
+.entwurf~footer{padding-bottom:64px}@media(max-width:700px){.entwurf~footer{padding-bottom:84px}}
 
 @media (max-width:820px){
   body{font-size:16px}
@@ -278,7 +281,7 @@ footer .in{display:flex;justify-content:space-between}
 
 <header><div class="in">
   <div class="marke"><img src="img/logo.jpg" alt="ETH">ETH Solutions</div>
-  <div class="kopf-r"><a class="tel" href="#">040 / … …</a><a class="btn klein" href="#rechner">Preis berechnen</a></div>
+  <div class="kopf-r"><a class="tel" href="tel:+491727260796">0172 / 72 60 796</a><a class="btn klein" href="#rechner">Preis berechnen</a></div>
 </div></header>
 
 <!-- 1 Einstieg (je Variante in quelle/teil-*.html) -->
@@ -430,7 +433,7 @@ footer .in{display:flex;justify-content:space-between}
 <!-- 9 Auch möglich -->
 <section class="auch"><div class="in">
   <h2 style="font-size:28px">Wenn wir schon da sind</h2>
-  <p class="lead" style="font-size:17px">Diese Flächen reinigen wir im selben Einsatz mit, nach Aufwand. Kreuzen Sie es im Formular an.</p>
+  <p class="lead" style="font-size:17px">Diese Flächen reinigen wir im selben Einsatz mit, nach Aufwand. Kreuzen Sie es im Formular&nbsp;an.</p>
   <div class="liste"><span>Pflaster und Wege</span><span>Tiefgarageneinfahrt</span><span>Kellerniedergang</span><span>Mauerwerk</span><span>Spielgeräte</span><span>Müllraum innen</span></div>
 </div></section>
 
@@ -454,10 +457,10 @@ footer .in{display:flex;justify-content:space-between}
   <div class="ueber"><div class="in">
     <h2>Saubere Müllstandplätze, ohne dass Sie sich kümmern müssen.</h2>
     <p>Wir machen klar Schiff.</p>
-    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px"><a class="btn" href="#rechner">Preis berechnen</a><a class="btn ghost" style="background:transparent;color:#fff;border-color:#fff" href="#">040 / … … anrufen</a><a class="btn ghost" style="background:transparent;color:#fff;border-color:#fff" href="#">[E-Mail Vertrieb] schreiben</a></div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px"><a class="btn" href="#rechner">Preis berechnen</a><a class="btn ghost" style="background:transparent;color:#fff;border-color:#fff" href="tel:+491727260796">0172 / 72 60 796 anrufen</a><a class="btn ghost" style="background:transparent;color:#fff;border-color:#fff" href="#">[E-Mail Vertrieb] schreiben</a></div>
   </div></div>
 </section>
-<footer><div class="in"><span>ETH Solutions · Hamburg</span><span>Impressum · Datenschutz</span></div></footer>
+<footer><div class="in"><span>© ETH Solutions · Hamburg</span><span class="pflicht"><a href="https://www.eth-solutions.de/impressum/" target="_blank" rel="noopener">Impressum</a><a href="https://www.eth-solutions.de/datenschutz/" target="_blank" rel="noopener">Datenschutz</a></span></div></footer>
 <script>
 fetch('https://api.brightsky.dev/current_weather?dwd_station_id=01975').then(function(r){return r.json()}).then(function(d){
   var t=d&&d.weather&&d.weather.temperature; if(typeof t!=='number') return;
