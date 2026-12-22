@@ -30,7 +30,8 @@ def main():
     for v in ("a", "b"):
         werte = teile(os.path.join(HIER, f"teil-{v}.html"))
         # Für den Entwurfs-Editor: welche Quelldateien den Text dieser Seite enthalten
-        werte["quelle_meta"] = f'<meta name="entwurf-quelle" content="quelle/seite.html, quelle/teil-{v}.html">'
+        werte["quelle_meta"] = (f'<meta name="entwurf-quelle" content="quelle/seite.html, quelle/teil-{v}.html">\n'
+                                f'<meta name="variante" content="{v.upper()}">')  # Herkunft für die Anfrage (A/B-Test)
         fehlt, zuviel = noetig - set(werte), set(werte) - noetig
         if fehlt or zuviel:
             sys.exit(f"teil-{v}.html: fehlt {sorted(fehlt)}, unbekannt {sorted(zuviel)}")
